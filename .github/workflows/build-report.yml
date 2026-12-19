@@ -1,0 +1,22 @@
+name: Build report
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticker:
+        description: "Ticker symbol, e.g. AAPL"
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: echo "Report pipeline not implemented yet for ${{ inputs.ticker }}"
