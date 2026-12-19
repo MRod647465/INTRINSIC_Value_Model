@@ -183,7 +183,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
             "risk_free": rf, "raw_beta": raw_beta, "blume_beta": beta_adj,
             "beta_observations": beta_obs, "erp": ERP, "cost_of_equity": cost_eq,
             "cost_of_debt": cost_debt, "tax_rate": tax, "discount_rate_used": disc,
-            "source": "FRED DGS10; beta from Stooq daily prices vs SPY",
+            "source": "FRED DGS10; beta from Tiingo daily prices vs SPY",
         },
         "inputs": {
             "latest_revenue": latest_rev, "shares_diluted": shares, "book_value_per_share": bvps,
@@ -211,6 +211,7 @@ def main(ticker: str) -> None:
         series, tag = edgar.extract_metric(facts, name, unit)
         metrics[name] = series
         tags[name] = tag
+        print(f"{name}: tag={tag} fiscal_years={sorted(series)}")
 
     price, price_date = market.latest_price(ticker)
     stock_closes = market.daily_adjusted_closes(ticker)
