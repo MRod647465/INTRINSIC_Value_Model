@@ -38,6 +38,12 @@ def run(ticker: str, sic: int | None, target_metrics: dict, price: float, shares
         return {"status": "not available", "reason": f"No other companies share SIC {sic}."}
 
     peers, skipped = [], 0
+    skip_reasons: dict[str, int] = {}
+
+    def skip(reason: str) -> None:
+        nonlocal skipped
+        skipped += 1
+        skip_reasons[reason] = skip_reasons.get(reason, 0) + 1
     for sym, info in pool:
         try:
             facts = edgar.fetch_facts(info["cik"])
@@ -50,26 +56,26 @@ def run(ticker: str, sic: int | None, target_metrics: dict, price: float, shares
             px = closes[max(closes)]
             sh = metrics["shares_diluted"][max(metrics["shares_diluted"])] if metrics["shares_diluted"] else None
             if not sh or px <= 0:
-                skipped += 1
+                skip("no shares or price")
                 continue
             debt = metrics["debt_long_term"][max(metrics["debt_long_term"])] if metrics["debt_long_term"] else 0.0
             cash = metrics["cash"][max(metrics["cash"])] if metrics["cash"] else 0.0
             nd = debt - cash
             f = cp.features(metrics, px * sh, nd)
             if f is None:
-                skipped += 1
+                skip("missing revenue or operating data")
                 continue
             score = cp.similarity(target_features, f)
             peers.append({"ticker": sym, "score": round(score, 1), "features": f,
                           "multiples": cp.multiples(metrics, px, sh, nd)})
-        except Exception:
-            skipped += 1
+        except Exception as exc:
+            skip(f"{type(exc).__name__}: {str(exc)[:80]}")
             continue
 
     peers = [p for p in sorted(peers, key=lambda x: -x["score"]) if p["score"] >= MIN_SCORE][:MAX_PEERS]
     if not peers:
         return {"status": "not available", "reason": "No peers passed the similarity threshold.",
-                "candidates_checked": len(pool), "skipped": skipped}
+                "candidates_checked": len(pool), "skipped": skipped, "skip_reasons": skip_reasons}
 
     peer_stats = {m: cp.stats([p["multiples"][m] for p in peers]) for m in cp.MULTIPLES}
     target_inputs = {
@@ -85,6 +91,7 @@ def run(ticker: str, sic: int | None, target_metrics: dict, price: float, shares
         "peer_count": len(peers),
         "candidates_checked": len(pool),
         "skipped": skipped,
+        "skip_reasons": skip_reasons,
         "average_similarity": round(avg_score, 1),
         "confidence": cp.confidence(len(peers), avg_score),
         "peers": [{"ticker": p["ticker"], "similarity": p["score"], **{k: p["multiples"][k] for k in cp.MULTIPLES}} for p in peers],
