@@ -100,7 +100,7 @@ async function showHome() {
 }
 
 /* ---------- Company page ---------- */
-const TABS = ["Overview", "Valuation", "Horizons", "Sensitivity", "Monte Carlo", "Ratios", "Risk", "Methodology"];
+const TABS = ["Overview", "Valuation", "Horizons", "Comps", "Sensitivity", "Monte Carlo", "Ratios", "Risk", "Methodology"];
 
 function kv(label, value, extraCls) {
   const s = el("div", undefined, "stat");
@@ -248,6 +248,30 @@ function panelMethodology(r) {
   return wrap;
 }
 
+function panelComps(r) {
+  const wrap = el("div");
+  const c = r.comps;
+  if (!c || c.status !== "ok") {
+    wrap.appendChild(el("p", "Comps not available: " + ((c && c.reason) || "not run") + ".", "empty"));
+    return wrap;
+  }
+  wrap.appendChild(el("p", "Peers: " + c.peer_count + " of " + c.candidates_checked + " same-industry companies checked. Confidence: " + c.confidence + " (average similarity " + num(c.average_similarity, 1) + ").", "muted"));
+  wrap.appendChild(el("h3", "Peers"));
+  wrap.appendChild(table(["Ticker", "Similarity", "P/E", "EV / EBITDA", "P/S", "P/B"],
+    c.peers.map(p => [p.ticker, num(p.similarity, 1), num(p.pe), num(p.ev_ebitda), num(p.price_to_sales), num(p.price_to_book)]), 1));
+  wrap.appendChild(el("h3", "Peer multiples (median, after outlier removal)"));
+  const labels = { pe: "P/E", ev_ebitda: "EV / EBITDA", price_to_sales: "P/S", price_to_book: "P/B" };
+  wrap.appendChild(table(["Multiple", "25th pct", "Median", "75th pct", "Implied value / share"],
+    Object.entries(labels).map(([k, lab]) => {
+      const st = c.peer_stats[k];
+      return [lab, st ? num(st.p25) : "n/a", st ? num(st.median) : "n/a", st ? num(st.p75) : "n/a",
+              c.implied[k] === null || c.implied[k] === undefined ? "n/a" : usd(c.implied[k])];
+    }), 1));
+  wrap.appendChild(el("p", "Comps value (median of the implied values, earnings multiples first): " + usd(c.value) + ".", "note"));
+  wrap.appendChild(el("p", c.method, "muted"));
+  return wrap;
+}
+
 function panelSensitivity(r) {
   const wrap = el("div");
   if (!r.sensitivity) { wrap.appendChild(el("p", "Sensitivity tables need the bottom-up DCF, which this company does not have.", "empty")); return wrap; }
@@ -309,7 +333,7 @@ function panelMonteCarlo(r) {
 }
 
 const PANELS = { Overview: panelOverview, Valuation: panelValuation, Horizons: panelHorizons,
-                 Sensitivity: panelSensitivity, "Monte Carlo": panelMonteCarlo,
+                 Comps: panelComps, Sensitivity: panelSensitivity, "Monte Carlo": panelMonteCarlo,
                  Ratios: panelRatios, Risk: panelRisk, Methodology: panelMethodology };
 
 async function showTicker(t) {
