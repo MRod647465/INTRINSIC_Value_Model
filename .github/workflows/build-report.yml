@@ -1,11 +1,14 @@
 name: Build report
 
 on:
+  schedule:
+    - cron: "0 3 * * *"   # nightly, 03:00 UTC, refreshes everything in watchlist.txt
   workflow_dispatch:
     inputs:
       ticker:
-        description: "Ticker symbol, e.g. AAPL"
-        required: true
+        description: "One ticker to build (leave blank to refresh the watchlist)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -26,12 +29,20 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run tests
         run: python -m pytest -q
-      - name: Build report for ticker
-        run: python -m valuation.report "${{ inputs.ticker }}"
-      - name: Commit report
+      - name: Build reports
+        run: |
+          if [ -n "${{ inputs.ticker }}" ]; then
+            tickers="${{ inputs.ticker }}"
+          else
+            tickers=$(grep -v '^#' watchlist.txt | awk NF)
+          fi
+          for t in $tickers; do
+            python -m valuation.report "$t" || echo "::warning::Report failed for $t"
+          done
+      - name: Commit reports
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add docs/
-          git commit -m "Report for ${{ inputs.ticker }}" || echo "Nothing to commit"
+          git commit -m "Update reports" || echo "Nothing to commit"
           git push

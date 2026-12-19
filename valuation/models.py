@@ -78,12 +78,12 @@ def graham_revised(eps: float, growth_pct: float, aaa_yield_pct: float) -> float
 
 
 def residual_income_per_share(book_value_ps: float, roe_series: list[float],
-                              cost_eq: float) -> float | None:
+                              cost_eq: float, retention: float = 1.0) -> float | None:
     """Residual income value per share over the ROE series (one entry per year).
 
     Excess return each year = (ROE - cost of equity) * opening book value.
-    Book value rolls forward by full retention (no payouts), a simplification the
-    report states. Excess returns after the forecast window are assumed to be zero.
+    Book value rolls forward by the retention ratio (1 minus the dividend payout ratio).
+    Excess returns after the forecast window are assumed to be zero.
     """
     if book_value_ps <= 0 or not roe_series or cost_eq <= 0:
         return None
@@ -92,7 +92,7 @@ def residual_income_per_share(book_value_ps: float, roe_series: list[float],
     for t, roe in enumerate(roe_series, start=1):
         residual = (roe - cost_eq) * bv
         value += residual / (1 + cost_eq) ** t
-        bv = bv + roe * bv
+        bv = bv + roe * retention * bv
     return value
 
 
@@ -140,3 +140,17 @@ def dcf_from_fcf(fcf_path: list[float], terminal_growth: float, discount_rate: f
     tv = fcf_path[-1] * (1 + terminal_growth) / (discount_rate - terminal_growth)
     pv += tv / (1 + discount_rate) ** (n - 0.5 if mid_year else n)
     return (pv - net_debt) / shares
+
+
+def dcf_terminal_share(fcf_path: list[float], terminal_growth: float, discount_rate: float,
+                       mid_year: bool = True) -> float | None:
+    """Share of enterprise value that comes from the terminal value (0 to 1)."""
+    if not fcf_path or discount_rate <= terminal_growth:
+        return None
+    n = len(fcf_path)
+    pv_fcf = sum(cf / (1 + discount_rate) ** (t - 0.5 if mid_year else t)
+                 for t, cf in enumerate(fcf_path, start=1))
+    tv = fcf_path[-1] * (1 + terminal_growth) / (discount_rate - terminal_growth)
+    pv_tv = tv / (1 + discount_rate) ** (n - 0.5 if mid_year else n)
+    total = pv_fcf + pv_tv
+    return pv_tv / total if total > 0 else None

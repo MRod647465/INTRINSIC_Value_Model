@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from valuation.models import (
+    dcf_terminal_share,
     blume_beta,
     cost_of_equity,
     dcf_from_fcf,
@@ -39,12 +40,21 @@ STAGE_WEIGHTS = {
     "mature": {"dcf": 0.40, "graham_number": 0.15, "graham_revised": 0.20, "residual_income": 0.10},
     "declining": {"dcf": 0.25, "graham_number": 0.20, "graham_revised": 0.20, "residual_income": 0.15},
     "early_or_unprofitable": {"dcf": 0.50, "residual_income": 0.25},
+    "financial": {"residual_income": 0.60, "graham_number": 0.20, "graham_revised": 0.20},
     "unknown": {"dcf": 0.25, "graham_number": 0.25, "graham_revised": 0.25, "residual_income": 0.25},
 }
 
 
-def classify_stage(rev: dict[int, float], ni: dict[int, float]) -> str:
+def is_financial(sic: int | None) -> bool:
+    """SIC 6000-6799 covers banks, insurers, brokers and REITs, where free cash flow
+    does not describe the business."""
+    return sic is not None and 6000 <= sic <= 6799
+
+
+def classify_stage(rev: dict[int, float], ni: dict[int, float], financial: bool = False) -> str:
     """Stage from the company's own history: loss-making, growth rate, or decline."""
+    if financial:
+        return "financial"
     recent_ni = [ni[y] for y in sorted(ni)[-3:]]
     if recent_ni and sum(recent_ni) <= 0:
         return "early_or_unprofitable"
@@ -85,7 +95,7 @@ def _growth_path(g0: float) -> list[float]:
 
 def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[str, str | None],
                  price: float, price_date: str, raw_beta: float, beta_obs: int,
-                 rf_pct: float, aaa_pct: float, as_of: str) -> dict:
+                 rf_pct: float, aaa_pct: float, as_of: str, sic: int | None = None) -> dict:
     """metrics: {name: {fiscal_year: value}} for revenue, net_income, eps_diluted, cfo, capex,
     equity, cash, debt_long_term, shares_diluted."""
     notes: list[str] = []
@@ -143,7 +153,12 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
             avg = min(avg, hi)
         return avg
 
-    if not rev or latest_rev is None:
+    financial = is_financial(sic)
+    tv_share = None
+    if financial:
+        excluded["dcf"] = ("Financial company (SIC " + str(sic) + "): free cash flow does not "
+                           "describe the business. Residual income and Graham models used.")
+    elif not rev or latest_rev is None:
         excluded["dcf"] = "Missing revenue data."
     else:
         op_margin = ratio(metrics.get("operating_income", {}), rev)
@@ -163,12 +178,22 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         if nwc_pct is None:
             nwc_pct = 0.0
             notes.append("Working capital not reported; treated as zero change.")
+        elif nwc_pct < 0:
+            # Negative working capital would release cash as sales grow. That is a
+            # favorable assumption, so the model holds it at zero for conservatism.
+            notes.append(f"Working capital is negative ({nwc_pct:.1%} of revenue); held at "
+                         "zero change so growth does not release cash.")
+            nwc_pct = 0.0
 
         if op_margin is not None and da_pct is not None and capex_pct is not None and op_margin > 0:
             fcf_path = project_fcf(latest_rev, path, op_margin, tax_rate, da_pct, capex_pct,
                                    nwc_pct, sbc_pct)
             dcf_val = dcf_from_fcf(fcf_path, TERMINAL_GROWTH, disc, net_debt, shares)
+            tv_share = dcf_terminal_share(fcf_path, TERMINAL_GROWTH, disc)
             dcf_method = "bottom-up"
+            if tv_share is not None and tv_share > 0.75:
+                notes.append(f"Terminal value is {tv_share:.0%} of DCF enterprise value, so the "
+                             "result depends heavily on long-run assumptions.")
             notes.append(
                 f"DCF (bottom-up): operating margin {op_margin:.1%}, tax {tax_rate:.1%}, "
                 f"D&A {da_pct:.1%} of revenue, capex {capex_pct:.1%}, SBC {sbc_pct:.1%}, "
@@ -220,12 +245,17 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         if y in eq and eq[y] > 0:
             roe_series.append(ni[y] / eq[y])
     roe_series = roe_series[-3:]
+    dividends = metrics.get("dividends", {})
+    payout_ratios = [min(max(dividends[y] / ni[y], 0.0), 1.0)
+                     for y in sorted(dividends) if y in ni and ni[y] > 0][-3:]
+    payout = sum(payout_ratios) / len(payout_ratios) if payout_ratios else 0.0
+    retention = 1 - payout
     if equity is None or equity <= 0:
         excluded["residual_income"] = "Equity is not positive."
     elif len(roe_series) < 3:
         excluded["residual_income"] = "Fewer than 3 years of ROE history."
     else:
-        ri = residual_income_per_share(bvps, roe_series, cost_eq)
+        ri = residual_income_per_share(bvps, roe_series, cost_eq, retention)
         if ri is None:
             excluded["residual_income"] = "Model inputs not valid."
 
@@ -236,7 +266,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         "residual_income": ri,
     }
     applicable = {k: v for k, v in values.items() if v is not None}
-    stage = classify_stage(rev, ni)
+    stage = classify_stage(rev, ni, financial)
     weights = STAGE_WEIGHTS[stage]
     used = {k: weights[k] for k in applicable if k in weights}
     total = sum(used.values())
@@ -268,6 +298,8 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         },
         "models": {k: {"value": v, "excluded_reason": excluded.get(k)} for k, v in values.items()},
         "dcf_method": dcf_method,
+        "terminal_value_share": tv_share,
+        "payout_ratio": payout,
         "stage": stage,
         "composite": {"value": composite, "margin_of_safety": margin_of_safety,
                       "weights_used": weights_used,
@@ -281,6 +313,7 @@ def main(ticker: str) -> None:
 
     cik = edgar.ticker_to_cik(ticker)
     facts = edgar.fetch_facts(cik)
+    sic = edgar.fetch_sic(cik)
     metrics: dict[str, dict[int, float]] = {}
     tags: dict[str, str | None] = {}
     for name in edgar.TAGS:
@@ -307,7 +340,8 @@ def main(ticker: str) -> None:
 
     report = build_report(ticker, metrics, tags, price, price_date, raw_beta, n,
                           rf_pct, aaa_pct,
-                          as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+                          as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+                          sic=sic)
     out_dir = Path("docs/data")
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{ticker.upper()}.json"

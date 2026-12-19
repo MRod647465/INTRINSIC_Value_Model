@@ -36,6 +36,7 @@ TAGS = {
     "tax_expense": ["IncomeTaxExpenseBenefit"],
     "pretax_income": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
                       "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
+    "dividends": ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"],
     "current_assets": ["AssetsCurrent"],
     "current_liabilities": ["LiabilitiesCurrent"],
 }
@@ -97,3 +98,13 @@ def extract_metric(facts: dict, metric: str, unit: str = "USD") -> tuple[dict[in
             merged.update(new_years)
             used.append(tag)
     return merged, ("+".join(used) if used else None)
+
+
+def fetch_sic(cik: str) -> int | None:
+    """SIC industry code from the EDGAR submissions record, or None if absent."""
+    data = _get(f"https://data.sec.gov/submissions/CIK{cik}.json")
+    sic = data.get("sic")
+    try:
+        return int(sic) if sic not in (None, "") else None
+    except ValueError:
+        return None

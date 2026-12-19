@@ -98,3 +98,32 @@ def test_composite_uses_stage_weights():
     r = _run(_metrics())
     weights = r["composite"]["weights_used"]
     assert abs(sum(weights.values()) - 1.0) < 1e-9
+
+
+from valuation.report import is_financial  # noqa: E402
+
+
+def test_financial_sic_routes_away_from_dcf():
+    r = _run(_metrics(), sic=6021)  # national commercial bank
+    assert r["stage"] == "financial"
+    assert r["models"]["dcf"]["value"] is None
+    assert "Financial company" in r["models"]["dcf"]["excluded_reason"]
+    assert r["models"]["residual_income"]["value"] is not None
+
+
+def test_non_financial_sic_keeps_dcf():
+    assert not is_financial(3571)
+    assert is_financial(6798)
+
+
+def test_negative_working_capital_is_floored():
+    # Current assets well below current liabilities -> negative NWC
+    m = _metrics(current_assets=_series([10] * 5), current_liabilities=_series([50] * 5))
+    r = _run(m)
+    assert any("held at zero change" in n for n in r["notes"])
+
+
+def test_dividends_reduce_residual_income_value():
+    base = _run(_metrics())["models"]["residual_income"]["value"]
+    paid = _run(_metrics(dividends=_series([8] * 5)))["models"]["residual_income"]["value"]
+    assert paid < base

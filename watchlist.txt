@@ -1,0 +1,5 @@
+# One ticker per line. The nightly build refreshes every ticker here.
+# Keep this short: each ticker uses API calls on each run.
+AAPL
+MSFT
+KO
