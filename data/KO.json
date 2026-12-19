@@ -1,0 +1,67 @@
+{
+  "ticker": "KO",
+  "as_of": "2026-12-19 21:57 UTC",
+  "price": {
+    "value": 93.38,
+    "date": "2026-12-18",
+    "source": "Alpha Vantage quote"
+  },
+  "discount_rate": {
+    "risk_free": 0.0499,
+    "raw_beta": 0.21280257000042185,
+    "blume_beta": 0.4725777219002827,
+    "beta_observations": 1255,
+    "erp": 0.05,
+    "cost_of_equity": 0.07352888609501414,
+    "cost_of_debt": 0.0649,
+    "tax_rate": 0.21,
+    "discount_rate_used": 0.07172370651201583,
+    "source": "FRED DGS10; beta from Tiingo daily prices vs SPY"
+  },
+  "inputs": {
+    "latest_revenue": 47941000000.0,
+    "shares_diluted": 4313000000.0,
+    "book_value_per_share": 7.458613494087642,
+    "eps_diluted": 3.04,
+    "net_debt": 25277000000.0,
+    "aaa_yield_pct": 6.06,
+    "tags_used": {
+      "revenue": "Revenues",
+      "operating_income": "OperatingIncomeLoss",
+      "net_income": "NetIncomeLoss",
+      "eps_diluted": "EarningsPerShareDiluted",
+      "cfo": "NetCashProvidedByUsedInOperatingActivities",
+      "capex": "PaymentsToAcquirePropertyPlantAndEquipment",
+      "equity": "StockholdersEquity",
+      "cash": "CashAndCashEquivalentsAtCarryingValue",
+      "debt_long_term": "LongTermDebtNoncurrent",
+      "shares_diluted": "WeightedAverageNumberOfDilutedSharesOutstanding"
+    }
+  },
+  "models": {
+    "dcf": {
+      "value": 35.06398263609116,
+      "excluded_reason": null
+    },
+    "graham_number": {
+      "value": 22.58692460242418,
+      "excluded_reason": null
+    },
+    "graham_revised": {
+      "value": 19.779748185817546,
+      "excluded_reason": null
+    },
+    "residual_income": {
+      "value": 17.117169264676,
+      "excluded_reason": null
+    }
+  },
+  "composite": {
+    "median_value": 21.183336394120865,
+    "margin_of_safety": -0.7731491069380931,
+    "method": "Median of applicable models (stage weights come in a later version)"
+  },
+  "notes": [
+    "DCF: FCF margin 14.1% from last 3 years; stage 1 revenue growth starts at 6.0%, fading to 2.5%."
+  ]
+}
