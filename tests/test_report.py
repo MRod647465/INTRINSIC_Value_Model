@@ -1,4 +1,7 @@
 import math
+from datetime import date, timedelta
+
+import pytest
 
 from valuation.report import build_report
 
@@ -127,3 +130,35 @@ def test_dividends_reduce_residual_income_value():
     base = _run(_metrics())["models"]["residual_income"]["value"]
     paid = _run(_metrics(dividends=_series([8] * 5)))["models"]["residual_income"]["value"]
     assert paid < base
+
+
+def _closes(start=100.0, drift=0.0005, n=1300):
+    """Synthetic, deterministic price path. Labels are sortable and in time order."""
+    out = {}
+    p = start
+    for i in range(n):
+        p *= 1 + drift + (0.01 if i % 2 == 0 else -0.01)
+        out[(date(2019, 1, 1) + timedelta(days=i)).isoformat()] = p
+    return out
+
+
+def test_horizons_current_equals_composite():
+    r = _run(_metrics())
+    assert r["horizons"]["current"]["rolled_forward"] == pytest.approx(r["composite"]["value"])
+
+
+def test_horizons_grow_at_cost_of_equity_without_dividends():
+    r = _run(_metrics(dividends=_series([0] * 5)))
+    v0 = r["composite"]["value"]
+    ke = r["discount_rate"]["cost_of_equity"]
+    assert r["horizons"]["1y"]["rolled_forward"] == pytest.approx(v0 * (1 + ke))
+
+
+def test_risk_block_populated_with_price_history():
+    stock = _closes()
+    spy = _closes(drift=0.0004)
+    r = _run(_metrics(), stock_closes=stock, spy_closes=spy)
+    assert r["risk"] is not None
+    for key in ["annualized_volatility", "sharpe", "max_drawdown"]:
+        assert key in r["risk"]["3y"]
+    assert r["risk"]["3y"]["max_drawdown"] <= 0

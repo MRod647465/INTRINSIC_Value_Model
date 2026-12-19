@@ -13,6 +13,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from valuation import risk as rk
 from valuation.models import (
     dcf_terminal_share,
     blume_beta,
@@ -95,7 +96,9 @@ def _growth_path(g0: float) -> list[float]:
 
 def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[str, str | None],
                  price: float, price_date: str, raw_beta: float, beta_obs: int,
-                 rf_pct: float, aaa_pct: float, as_of: str, sic: int | None = None) -> dict:
+                 rf_pct: float, aaa_pct: float, as_of: str, sic: int | None = None,
+                 stock_closes: dict[str, float] | None = None,
+                 spy_closes: dict[str, float] | None = None) -> dict:
     """metrics: {name: {fiscal_year: value}} for revenue, net_income, eps_diluted, cfo, capex,
     equity, cash, debt_long_term, shares_diluted."""
     notes: list[str] = []
@@ -138,6 +141,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
     # --- DCF (bottom-up, with a margin-based fallback) ---
     dcf_val = None
     dcf_method = None
+    fcf_path_saved = None
     g_hist = _cagr(rev) if rev else None
     g0 = min(max(g_hist or 0.0, 0.0), MAX_STAGE1_GROWTH)
     path = _growth_path(g0)
@@ -189,6 +193,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
             fcf_path = project_fcf(latest_rev, path, op_margin, tax_rate, da_pct, capex_pct,
                                    nwc_pct, sbc_pct)
             dcf_val = dcf_from_fcf(fcf_path, TERMINAL_GROWTH, disc, net_debt, shares)
+            fcf_path_saved = fcf_path
             tv_share = dcf_terminal_share(fcf_path, TERMINAL_GROWTH, disc)
             dcf_method = "bottom-up"
             if tv_share is not None and tv_share > 0.75:
@@ -278,10 +283,123 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         weights_used = {}
     margin_of_safety = (composite / price - 1) if composite else None
 
+    # --- Horizons: current, 1, 3 and 5 years ---
+    dividends_ps = payout * eps_now if eps_now and eps_now > 0 else 0.0
+
+    def roll_forward(t: int) -> float | None:
+        if composite is None:
+            return None
+        v = composite * (1 + cost_eq) ** t
+        for k in range(1, t + 1):
+            v -= dividends_ps * (1 + cost_eq) ** (t - k)
+        return v
+
+    def implied(v: float | None, t: int) -> float | None:
+        if t == 0 or v is None or v <= 0:
+            return None
+        return (v / price) ** (1 / t) - 1
+
+    horizons = {}
+    for label, t in [("current", 0), ("1y", 1), ("3y", 3), ("5y", 5)]:
+        rolled = roll_forward(t)
+        if t == 0:
+            dcf_t = dcf_val
+        elif fcf_path_saved and t < len(fcf_path_saved):
+            dcf_t = dcf_from_fcf(fcf_path_saved[t:], TERMINAL_GROWTH, disc, net_debt, shares)
+        else:
+            dcf_t = None
+        horizons[label] = {
+            "years": t,
+            "rolled_forward": rolled,
+            "dcf_implied": dcf_t,
+            "implied_return_rolled": implied(rolled, t),
+            "implied_return_dcf": implied(dcf_t, t),
+        }
+    notes.append("Horizons roll the composite forward at the cost of equity, less dividends "
+                 "at the payout ratio times current EPS. The DCF-implied values hold net debt "
+                 "constant and do not add cash generated in between.")
+
+    # --- Ratios (latest fiscal year) ---
+    def last_val(series: dict[int, float]) -> float | None:
+        return series[max(series)] if series else None
+
+    op_inc = last_val(metrics.get("operating_income", {}))
+    da_latest = last_val(metrics.get("da", {}))
+    ebitda = (op_inc + da_latest) if op_inc is not None and da_latest is not None else None
+    ni_latest = last_val(ni)
+    cfo_latest = last_val(cfo)
+    capex_latest = last_val(capex)
+    fcf_latest = (cfo_latest - (capex_latest or 0.0)) if cfo_latest is not None else None
+    div_latest = last_val(dividends)
+    ca_latest = last_val(metrics.get("current_assets", {}))
+    cl_latest = last_val(metrics.get("current_liabilities", {}))
+    ev = market_equity + net_debt
+    ratios = {
+        "pe": price / eps_now if eps_now and eps_now > 0 else None,
+        "ev_ebitda": ev / ebitda if ebitda and ebitda > 0 else None,
+        "price_to_book": price / bvps if bvps and bvps > 0 else None,
+        "price_to_sales": market_equity / latest_rev if latest_rev and latest_rev > 0 else None,
+        "fcf_yield": fcf_latest / market_equity if fcf_latest is not None and market_equity > 0 else None,
+        "dividend_yield": div_latest / market_equity if div_latest is not None and market_equity > 0 else None,
+        "operating_margin": op_inc / latest_rev if op_inc is not None and latest_rev else None,
+        "net_margin": ni_latest / latest_rev if ni_latest is not None and latest_rev else None,
+        "roe": ni_latest / equity if ni_latest is not None and equity and equity > 0 else None,
+        "current_ratio": ca_latest / cl_latest if ca_latest and cl_latest and cl_latest > 0 else None,
+        "debt_to_equity": debt_now / equity if equity and equity > 0 else None,
+        "net_debt_to_ebitda": net_debt / ebitda if ebitda and ebitda > 0 else None,
+        "revenue_cagr": _cagr(rev) if rev else None,
+        "eps_cagr": _cagr(eps) if eps else None,
+    }
+
+    # --- Risk (needs price history; filled in when provided) ---
+    risk_out = None
+    if stock_closes and spy_closes:
+        risk_out = {}
+        end = max(stock_closes)
+        for label, years in [("1y", 1), ("3y", 3), ("5y", 5)]:
+            start = str(int(end[:4]) - years) + end[4:]
+            s_win = rk.window_after(stock_closes, start)
+            m_win = rk.window_after(spy_closes, start)
+            s_rets = rk.daily_returns(s_win)
+            m_rets = rk.daily_returns(m_win)
+            ann = rk.annualized_return(s_win)
+            vol = rk.annualized_vol(s_rets)
+            common = sorted(set(s_win) & set(m_win))
+            s_al = rk.daily_returns({d: s_win[d] for d in common})
+            m_al = rk.daily_returns({d: m_win[d] for d in common})
+            sorted_rets = sorted(s_rets)
+            var95 = -sorted_rets[int(0.05 * len(sorted_rets))] if len(sorted_rets) >= 20 else None
+            risk_out[label] = {
+                "annualized_return": ann,
+                "annualized_volatility": vol,
+                "sharpe": rk.sharpe(ann, vol, rf),
+                "sortino": rk.sortino(ann, s_rets, rf),
+                "max_drawdown": rk.max_drawdown(s_win),
+                "beta_blume": blume_beta(raw_beta) if label == "5y" else None,
+                "alpha_jensen": rk.jensen_alpha(ann, rk.annualized_return(m_win), blume_beta(raw_beta), rf),
+                "correlation_spy": rk.correlation(s_al, m_al),
+                "var_95_one_day": var95,
+            }
+
     if beta_obs < 750:
         notes.append(f"Beta uses only {beta_obs} overlapping trading days (under 3 years).")
 
+    methodology = [
+        "Discount rate: cost of equity from CAPM (FRED 10-year Treasury, Blume-adjusted beta vs SPY, 5% equity risk premium), combined with cost of debt into WACC using market-value weights.",
+        "DCF: bottom-up free cash flow (operating margin, tax, D&A, capex fading to 1.1x D&A, working capital, stock-based compensation). Revenue growth fades from up to 12% to 2.5% over 10 years. Mid-year discounting.",
+        "Graham Number: square root of 22.5 x EPS x book value per share.",
+        "Graham revised: EPS x (8.5 + 2g) x 4.4 / AAA yield, with g the 5-year EPS growth capped at 15%.",
+        "Residual income: book value plus discounted excess returns (ROE minus cost of equity), with book value growing by retained earnings.",
+        "Composite: weighted average of applicable models, with weights set by the company's stage and renormalized over applicable models.",
+        "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years.",
+    ]
+
     return {
+        "disclaimer": "Not investment advice. Values are estimates from stated assumptions and may be wrong.",
+        "horizons": horizons,
+        "ratios": ratios,
+        "risk": risk_out,
+        "methodology": methodology,
         "ticker": ticker.upper(),
         "as_of": as_of,
         "price": {"value": price, "date": price_date, "source": "Alpha Vantage quote"},
@@ -328,18 +446,16 @@ def main(ticker: str) -> None:
     price, price_date = market.latest_price(ticker)
     stock_closes = market.daily_adjusted_closes(ticker)
     spy_closes = market.daily_adjusted_closes("SPY")
-    stock_ret = market.daily_returns(stock_closes)
-    spy_ret = market.daily_returns(spy_closes)
     five_years_ago = str(int(price_date[:4]) - 5) + price_date[4:]
-    stock_ret = {d: r for d, r in stock_ret.items() if d >= five_years_ago}
-    spy_ret = {d: r for d, r in spy_ret.items() if d >= five_years_ago}
+    stock_ret = {d: r for d, r in market.daily_returns(stock_closes).items() if d >= five_years_ago}
+    spy_ret = {d: r for d, r in market.daily_returns(spy_closes).items() if d >= five_years_ago}
     raw_beta, n = market.beta(stock_ret, spy_ret)
 
     rf_pct = market.latest_fred("DGS10")
     aaa_pct = market.latest_fred("AAA")
 
     report = build_report(ticker, metrics, tags, price, price_date, raw_beta, n,
-                          rf_pct, aaa_pct,
+                          rf_pct, aaa_pct, stock_closes=stock_closes, spy_closes=spy_closes,
                           as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                           sic=sic)
     out_dir = Path("docs/data")

@@ -5,98 +5,303 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intrinsic Value Model</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 900px; padding: 0 1rem; color: #222; }
-  h1 { font-size: 1.5rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ddd; }
-  th { background: #f5f5f5; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .muted { color: #666; font-size: 0.9rem; }
-  .notice { background: #fff8e1; border: 1px solid #f0d56b; padding: 0.6rem 0.8rem; border-radius: 4px; }
-  .note { margin: 0.3rem 0; }
-  a { color: #0645ad; }
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#e2e6ee; --accent:#2b5bd7; --bg:#f6f7fb; --up:#1e7a3c; --down:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:0.9rem 1.5rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+  header .brand { font-weight:600; font-size:1.05rem; color:var(--ink); text-decoration:none; }
+  header form { display:flex; gap:0.4rem; margin-left:auto; }
+  header input { padding:0.45rem 0.6rem; border:1px solid var(--line); border-radius:6px; width:140px; text-transform:uppercase; }
+  header button { padding:0.45rem 0.9rem; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+  main { max-width:1080px; margin:1.5rem auto; padding:0 1.5rem 3rem; }
+  .disclaimer { background:#fff8e1; border:1px solid #f0d56b; padding:0.55rem 0.8rem; border-radius:6px; font-size:0.9rem; }
+  .hero { background:#fff; border:1px solid var(--line); border-radius:10px; padding:1.2rem 1.4rem; margin:1rem 0; display:flex; gap:2rem; flex-wrap:wrap; align-items:flex-end; }
+  .hero h1 { margin:0; font-size:1.5rem; }
+  .hero .stage { color:var(--muted); font-size:0.9rem; margin-top:0.2rem; text-transform:capitalize; }
+  .stat { min-width:120px; }
+  .stat .label { color:var(--muted); font-size:0.8rem; text-transform:uppercase; letter-spacing:0.03em; }
+  .stat .value { font-size:1.35rem; font-variant-numeric:tabular-nums; font-weight:600; }
+  .tabs { display:flex; gap:0.2rem; border-bottom:1px solid var(--line); flex-wrap:wrap; margin-top:1.2rem; }
+  .tabs button { background:none; border:0; padding:0.6rem 0.9rem; cursor:pointer; color:var(--muted); font-size:0.95rem; border-bottom:2px solid transparent; }
+  .tabs button.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+  .panel { display:none; background:#fff; border:1px solid var(--line); border-top:0; border-radius:0 0 10px 10px; padding:1.2rem 1.4rem; }
+  .panel.active { display:block; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.2rem; }
+  table { border-collapse:collapse; width:100%; font-size:0.93rem; }
+  th, td { text-align:left; padding:0.45rem 0.6rem; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:0.82rem; text-transform:uppercase; letter-spacing:0.03em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--up); } .neg { color:var(--down); }
+  .muted { color:var(--muted); font-size:0.88rem; }
+  h3 { font-size:1rem; margin:1.1rem 0 0.4rem; }
+  .note { font-size:0.9rem; margin:0.35rem 0; }
+  .list-page table tr:hover td { background:#fafbfd; }
+  .list-page a { color:var(--accent); text-decoration:none; }
+  .empty { color:var(--muted); padding:2rem 0; }
 </style>
 </head>
 <body>
-<h1>Intrinsic Value Model</h1>
-<p class="notice"><strong>Not investment advice.</strong> Values are estimates from stated assumptions and may be wrong.</p>
-<p>Ticker: <input id="ticker" placeholder="AAPL" maxlength="10"> <button id="go">Show report</button></p>
-<div id="output"></div>
-<h2>All reports</h2>
-<div id="list" class="muted">Loading…</div>
+<header>
+  <a class="brand" href="?">Intrinsic Value Model</a>
+  <form id="search"><input id="ticker" placeholder="Ticker" maxlength="10" autocomplete="off"><button type="submit">Go</button></form>
+</header>
+<main id="main"></main>
 
 <script>
-const fmt = (v, d = 2) => (v === null || v === undefined) ? "n/a" : Number(v).toFixed(d);
-const pct = (v) => (v === null || v === undefined) ? "n/a" : (Number(v) * 100).toFixed(1) + "%";
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; };
+const num = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? "n/a" : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (v) => (v === null || v === undefined) ? "n/a" : "$" + num(v, 2);
+const pct = (v, d = 1) => (v === null || v === undefined) ? "n/a" : (Number(v) * 100).toFixed(d) + "%";
+const cls = (v) => (v === null || v === undefined) ? "" : (v >= 0 ? "pos" : "neg");
+const bn = (v) => (v === null || v === undefined) ? "n/a" : "$" + (v / 1e9).toFixed(1) + "B";
+const stage = (s) => (s || "").replace(/_/g, " ");
 
-async function loadIndex() {
-  const list = document.getElementById("list");
+async function getJSON(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+/* ---------- Home: list of reports ---------- */
+async function showHome() {
+  const main = $("#main");
+  main.textContent = "";
+  main.appendChild(el("p", "Discounted cash flow, Graham and residual income models, built from SEC filings. Enter a ticker or pick one below.", "muted"));
+  const disclaimer = el("div", "Not investment advice. Values are estimates from stated assumptions and may be wrong.", "disclaimer");
+  main.appendChild(disclaimer);
+  const box = el("div", undefined, "list-page");
+  main.appendChild(box);
   try {
-    const idx = await (await fetch("data/index.json", { cache: "no-store" })).json();
-    list.textContent = "";
+    const idx = await getJSON("data/index.json");
     const tbl = el("table");
     const head = el("tr");
-    ["Ticker", "Stage", "Price", "Composite", "As of"].forEach(h => head.appendChild(el("th", h)));
+    [["Ticker"], ["Stage"], ["Price", "num"], ["Composite", "num"], ["Margin", "num"], ["As of"]].forEach(([h, c]) => head.appendChild(el("th", h, c || "")));
     tbl.appendChild(head);
     Object.entries(idx).forEach(([t, r]) => {
       const row = el("tr");
-      const link = el("a", t); link.href = "?t=" + encodeURIComponent(t);
-      const c0 = el("td"); c0.appendChild(link); row.appendChild(c0);
-      row.appendChild(el("td", r.stage));
-      row.appendChild(el("td", fmt(r.price), "num"));
-      row.appendChild(el("td", fmt(r.composite), "num"));
-      row.appendChild(el("td", r.as_of));
+      const a = el("a", t); a.href = "?t=" + encodeURIComponent(t);
+      const td = el("td"); td.appendChild(a); row.appendChild(td);
+      row.appendChild(el("td", stage(r.stage)));
+      row.appendChild(el("td", usd(r.price), "num"));
+      row.appendChild(el("td", usd(r.composite), "num"));
+      const mos = r.composite && r.price ? r.composite / r.price - 1 : null;
+      row.appendChild(el("td", pct(mos), "num " + cls(mos)));
+      row.appendChild(el("td", r.as_of, "muted"));
       tbl.appendChild(row);
     });
-    list.appendChild(tbl);
+    box.appendChild(tbl);
   } catch (e) {
-    list.textContent = "No reports yet.";
+    box.appendChild(el("p", "No reports yet.", "empty"));
   }
 }
 
-function renderModels(r) {
-  const wrap = el("div");
-  wrap.appendChild(el("h2", `${r.ticker} — ${r.stage.replace(/_/g, " ")}`));
-  wrap.appendChild(el("p", `Price ${fmt(r.price.value)} (${r.price.date}). Composite ${fmt(r.composite.value)}, margin of safety ${pct(r.composite.margin_of_safety)}.`));
+/* ---------- Company page ---------- */
+const TABS = ["Overview", "Valuation", "Horizons", "Ratios", "Risk", "Methodology"];
+
+function kv(label, value, extraCls) {
+  const s = el("div", undefined, "stat");
+  s.appendChild(el("div", label, "label"));
+  s.appendChild(el("div", value, "value " + (extraCls || "")));
+  return s;
+}
+
+function table(headers, rows, numericFrom = 1) {
   const t = el("table");
-  const h = el("tr"); ["Model", "Value per share", "Weight", "Note"].forEach(x => h.appendChild(el("th", x))); t.appendChild(h);
-  Object.entries(r.models).forEach(([k, m]) => {
-    const row = el("tr");
-    row.appendChild(el("td", k.replace(/_/g, " ")));
-    row.appendChild(el("td", m.value === null ? "n/a" : fmt(m.value), "num"));
-    row.appendChild(el("td", r.composite.weights_used[k] !== undefined ? pct(r.composite.weights_used[k]) : "—", "num"));
-    row.appendChild(el("td", m.excluded_reason || ""));
-    t.appendChild(row);
+  const h = el("tr");
+  headers.forEach((x, i) => h.appendChild(el("th", x, i >= numericFrom ? "num" : "")));
+  t.appendChild(h);
+  rows.forEach(r => {
+    const tr = el("tr");
+    r.forEach((c, i) => {
+      if (c && typeof c === "object" && c.text !== undefined) tr.appendChild(el("td", c.text, (i >= numericFrom ? "num " : "") + (c.cls || "")));
+      else tr.appendChild(el("td", c, i >= numericFrom ? "num" : ""));
+    });
+    t.appendChild(tr);
   });
-  wrap.appendChild(t);
-  wrap.appendChild(el("h3", "Discount rate"));
-  const d = r.discount_rate;
-  wrap.appendChild(el("p", `Cost of equity ${pct(d.cost_of_equity)}, WACC used ${pct(d.discount_rate_used)}. Risk-free ${pct(d.risk_free)}, Blume beta ${fmt(d.blume_beta)} (${d.beta_observations} trading days), ERP ${pct(d.erp)}.`));
+  return t;
+}
+
+function panelOverview(r) {
+  const wrap = el("div");
+  const mos = r.composite.margin_of_safety;
+  wrap.appendChild(el("h3", "Valuation summary"));
+  const g = el("div", undefined, "grid2");
+  g.appendChild(kv("Composite value", usd(r.composite.value)));
+  g.appendChild(kv("Price", usd(r.price.value)));
+  g.appendChild(kv("Margin of safety", pct(mos), cls(mos)));
+  g.appendChild(kv("Cost of equity", pct(r.discount_rate.cost_of_equity)));
+  wrap.appendChild(g);
+  wrap.appendChild(el("h3", "Key ratios"));
+  const q = r.ratios;
+  wrap.appendChild(table(["Measure", "Value"], [
+    ["P/E", num(q.pe)], ["EV / EBITDA", num(q.ev_ebitda)], ["Price / book", num(q.price_to_book)],
+    ["Price / sales", num(q.price_to_sales)], ["FCF yield", pct(q.fcf_yield)], ["Dividend yield", pct(q.dividend_yield)],
+    ["Operating margin", pct(q.operating_margin)], ["ROE", pct(q.roe)], ["Debt / equity", num(q.debt_to_equity)],
+  ], 1));
   wrap.appendChild(el("h3", "Notes"));
-  r.notes.forEach(n => wrap.appendChild(el("p", n, "note")));
-  wrap.appendChild(el("p", `Sources: SEC EDGAR (filings), Tiingo (prices and beta vs SPY), Alpha Vantage (latest quote), FRED (DGS10, AAA). Generated ${r.as_of}.`, "muted"));
+  (r.notes || []).forEach(n => wrap.appendChild(el("p", n, "note")));
   return wrap;
 }
 
-async function showTicker(t) {
-  const out = document.getElementById("output");
-  out.textContent = "";
-  try {
-    const r = await (await fetch(`data/${encodeURIComponent(t.toUpperCase())}.json`, { cache: "no-store" })).json();
-    out.appendChild(renderModels(r));
-  } catch (e) {
-    out.appendChild(el("p", `No report for ${t} yet. Run the "Build report" workflow for it in GitHub Actions.`));
-  }
+function panelValuation(r) {
+  const wrap = el("div");
+  wrap.appendChild(el("h3", "Models"));
+  const rows = Object.entries(r.models).map(([k, m]) => [
+    stage(k).replace(/^./, c => c.toUpperCase()),
+    m.value === null ? { text: "n/a" } : usd(m.value),
+    r.composite.weights_used[k] !== undefined ? pct(r.composite.weights_used[k]) : "excluded",
+    m.excluded_reason || "",
+  ]);
+  wrap.appendChild(table(["Model", "Value / share", "Weight", "Note"], rows, 1));
+  wrap.appendChild(el("h3", "Discount rate"));
+  const d = r.discount_rate;
+  wrap.appendChild(table(["Input", "Value"], [
+    ["Risk-free rate (10-year Treasury)", pct(d.risk_free, 2)],
+    ["Raw beta (vs SPY)", num(d.raw_beta)],
+    ["Blume-adjusted beta", num(d.blume_beta)],
+    ["Equity risk premium", pct(d.erp, 2)],
+    ["Cost of equity", pct(d.cost_of_equity, 2)],
+    ["Cost of debt (pre-tax)", pct(d.cost_of_debt, 2)],
+    ["Tax rate", pct(d.tax_rate)],
+    ["WACC used", pct(d.discount_rate_used, 2)],
+  ], 1));
+  wrap.appendChild(el("h3", "DCF inputs"));
+  const i = r.inputs;
+  wrap.appendChild(table(["Input", "Value"], [
+    ["Latest revenue", bn(i.latest_revenue)],
+    ["Diluted shares", num(i.shares_diluted / 1e9, 2) + "B"],
+    ["Book value / share", usd(i.book_value_per_share)],
+    ["Diluted EPS", usd(i.eps_diluted)],
+    ["Net debt", bn(i.net_debt)],
+    ["AAA corporate yield", pct(i.aaa_yield_pct / 100, 2)],
+  ], 1));
+  return wrap;
 }
 
-document.getElementById("go").addEventListener("click", () => {
-  const t = document.getElementById("ticker").value.trim();
-  if (t) showTicker(t);
+function panelHorizons(r) {
+  const wrap = el("div");
+  wrap.appendChild(el("p", "Implied values under the model's assumptions. These are not price targets.", "muted"));
+  const order = ["current", "1y", "3y", "5y"];
+  const labels = { current: "Current", "1y": "1 year", "3y": "3 years", "5y": "5 years" };
+  const rows = order.map(k => {
+    const h = r.horizons[k];
+    const rc = h.implied_return_rolled;
+    return [
+      labels[k],
+      usd(h.rolled_forward),
+      h.dcf_implied === null ? { text: "n/a" } : usd(h.dcf_implied),
+      k === "current" ? "" : pct(rc),
+    ];
+  });
+  wrap.appendChild(table(["Horizon", "Rolled-forward value", "DCF-implied value", "Implied annual return"], rows, 1));
+  (r.notes || []).filter(n => n.startsWith("Horizons")).forEach(n => wrap.appendChild(el("p", n, "muted")));
+  return wrap;
+}
+
+function panelRatios(r) {
+  const q = r.ratios;
+  const wrap = el("div");
+  wrap.appendChild(table(["Group", "Measure", "Value"], [
+    ["Valuation", "P/E", num(q.pe)], ["Valuation", "EV / EBITDA", num(q.ev_ebitda)],
+    ["Valuation", "Price / book", num(q.price_to_book)], ["Valuation", "Price / sales", num(q.price_to_sales)],
+    ["Valuation", "FCF yield", pct(q.fcf_yield)], ["Valuation", "Dividend yield", pct(q.dividend_yield)],
+    ["Profitability", "Operating margin", pct(q.operating_margin)], ["Profitability", "Net margin", pct(q.net_margin)],
+    ["Profitability", "ROE", pct(q.roe)],
+    ["Growth", "Revenue CAGR", pct(q.revenue_cagr)], ["Growth", "EPS CAGR", pct(q.eps_cagr)],
+    ["Financial health", "Current ratio", num(q.current_ratio)], ["Financial health", "Debt / equity", num(q.debt_to_equity)],
+    ["Financial health", "Net debt / EBITDA", num(q.net_debt_to_ebitda)],
+  ], 2));
+  wrap.appendChild(el("p", "Latest fiscal year. Ratios with missing inputs show n/a.", "muted"));
+  return wrap;
+}
+
+function panelRisk(r) {
+  const wrap = el("div");
+  if (!r.risk) { wrap.appendChild(el("p", "Risk statistics are not available for this report.", "empty")); return wrap; }
+  const cols = ["1y", "3y", "5y"];
+  const rows = [
+    ["Annualized return", ...cols.map(c => pct(r.risk[c].annualized_return))],
+    ["Annualized volatility", ...cols.map(c => pct(r.risk[c].annualized_volatility))],
+    ["Sharpe ratio", ...cols.map(c => num(r.risk[c].sharpe))],
+    ["Sortino ratio", ...cols.map(c => num(r.risk[c].sortino))],
+    ["Max drawdown", ...cols.map(c => pct(r.risk[c].max_drawdown))],
+    ["Correlation with SPY", ...cols.map(c => num(r.risk[c].correlation_spy))],
+    ["Jensen's alpha", ...cols.map(c => pct(r.risk[c].alpha_jensen))],
+    ["1-day VaR (95%)", ...cols.map(c => pct(r.risk[c].var_95_one_day))],
+  ];
+  wrap.appendChild(table(["Measure", "1 year", "3 years", "5 years"], rows, 1));
+  wrap.appendChild(el("p", "Based on daily adjusted prices. Past behavior does not predict future results. VaR is the historical 5th percentile of one day's returns.", "muted"));
+  return wrap;
+}
+
+function panelMethodology(r) {
+  const wrap = el("div");
+  (r.methodology || []).forEach(m => wrap.appendChild(el("p", m, "note")));
+  wrap.appendChild(el("h3", "Sources"));
+  wrap.appendChild(el("p", "SEC EDGAR company facts (filings), Tiingo (daily prices, SPY), Alpha Vantage (latest quote), FRED (DGS10 and AAA). Kenneth French and Damodaran data are the planned sources for the size premium and equity risk premium.", "note"));
+  wrap.appendChild(el("p", "Generated " + r.as_of + ".", "muted"));
+  wrap.appendChild(el("p", r.disclaimer, "disclaimer"));
+  return wrap;
+}
+
+const PANELS = { Overview: panelOverview, Valuation: panelValuation, Horizons: panelHorizons,
+                 Ratios: panelRatios, Risk: panelRisk, Methodology: panelMethodology };
+
+async function showTicker(t) {
+  const main = $("#main");
+  main.textContent = "";
+  let r;
+  try {
+    r = await getJSON("data/" + encodeURIComponent(t.toUpperCase()) + ".json");
+  } catch (e) {
+    main.appendChild(el("p", "No report for " + t.toUpperCase() + " yet. Run the Build report workflow for it in GitHub Actions.", "empty"));
+    return;
+  }
+  const mos = r.composite.margin_of_safety;
+  const hero = el("div", undefined, "hero");
+  const title = el("div");
+  title.appendChild(el("h1", r.ticker));
+  title.appendChild(el("div", stage(r.stage) + " · price as of " + r.price.date, "stage"));
+  hero.appendChild(title);
+  hero.appendChild(kv("Price", usd(r.price.value)));
+  hero.appendChild(kv("Composite value", usd(r.composite.value)));
+  hero.appendChild(kv("Margin of safety", pct(mos), cls(mos)));
+  main.appendChild(hero);
+  main.appendChild(el("div", "Not investment advice. Values are estimates from stated assumptions and may be wrong.", "disclaimer"));
+
+  const tabs = el("div", undefined, "tabs");
+  const panels = el("div");
+  TABS.forEach((name, i) => {
+    const b = el("button", name);
+    const p = el("div", undefined, "panel");
+    p.appendChild(PANELS[name](r));
+    b.addEventListener("click", () => {
+      tabs.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+      panels.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); p.classList.add("active");
+    });
+    if (i === 0) { b.classList.add("active"); p.classList.add("active"); }
+    tabs.appendChild(b); panels.appendChild(p);
+  });
+  main.appendChild(tabs);
+  main.appendChild(panels);
+}
+
+/* ---------- Routing ---------- */
+function route() {
+  const t = new URLSearchParams(location.search).get("t");
+  if (t) { $("#ticker").value = t.toUpperCase(); showTicker(t); }
+  else { $("#ticker").value = ""; showHome(); }
+}
+$("#search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const t = $("#ticker").value.trim();
+  if (t) history.pushState({}, "", "?t=" + encodeURIComponent(t.toUpperCase()));
+  route();
 });
-const q = new URLSearchParams(location.search).get("t");
-if (q) { document.getElementById("ticker").value = q; showTicker(q); }
-loadIndex();
+window.addEventListener("popstate", route);
+route();
 </script>
 </body>
 </html>
