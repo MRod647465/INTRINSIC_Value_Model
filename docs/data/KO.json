@@ -1,6 +1,6 @@
 {
   "ticker": "KO",
-  "as_of": "2026-12-19 22:03 UTC",
+  "as_of": "2026-12-19 22:07 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
@@ -46,7 +46,7 @@
   },
   "models": {
     "dcf": {
-      "value": 46.89029590172444,
+      "value": 51.07778044403622,
       "excluded_reason": null
     },
     "graham_number": {
@@ -65,8 +65,8 @@
   "dcf_method": "bottom-up",
   "stage": "mature",
   "composite": {
-    "value": 32.71979248786413,
-    "margin_of_safety": -0.6496059917769959,
+    "value": 34.69037344895203,
+    "margin_of_safety": -0.6285031757447844,
     "weights_used": {
       "dcf": 0.47058823529411764,
       "graham_number": 0.1764705882352941,
