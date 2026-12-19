@@ -1,6 +1,6 @@
 {
   "ticker": "AAPL",
-  "as_of": "2026-12-19 21:55 UTC",
+  "as_of": "2026-12-19 21:56 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -19,14 +19,14 @@
     "source": "FRED DGS10; beta from Tiingo daily prices vs SPY"
   },
   "inputs": {
-    "latest_revenue": 62900000000.0,
+    "latest_revenue": 478834000000.0,
     "shares_diluted": 14720306000.0,
     "book_value_per_share": 7.614855289013693,
     "eps_diluted": 8.98,
     "net_debt": 31903000000.0,
     "aaa_yield_pct": 6.06,
     "tags_used": {
-      "revenue": "Revenues",
+      "revenue": "Revenues+RevenueFromContractWithCustomerExcludingAssessedTax+SalesRevenueNet",
       "operating_income": "OperatingIncomeLoss",
       "net_income": "NetIncomeLoss",
       "eps_diluted": "EarningsPerShareDiluted",
@@ -34,14 +34,14 @@
       "capex": "PaymentsToAcquirePropertyPlantAndEquipment",
       "equity": "StockholdersEquity",
       "cash": "CashAndCashEquivalentsAtCarryingValue",
-      "debt_long_term": "LongTermDebtNoncurrent",
+      "debt_long_term": "LongTermDebtNoncurrent+LongTermDebt",
       "shares_diluted": "WeightedAverageNumberOfDilutedSharesOutstanding"
     }
   },
   "models": {
     "dcf": {
-      "value": null,
-      "excluded_reason": "Cannot compute FCF margin."
+      "value": 165.87023632823752,
+      "excluded_reason": null
     },
     "graham_number": {
       "value": 39.22475635546022,
@@ -57,9 +57,11 @@
     }
   },
   "composite": {
-    "median_value": 82.21433050740104,
-    "margin_of_safety": -0.7565894999188743,
+    "median_value": 82.61713769826483,
+    "margin_of_safety": -0.7553969158625509,
     "method": "Median of applicable models (stage weights come in a later version)"
   },
-  "notes": []
+  "notes": [
+    "DCF: FCF margin 26.7% from last 3 years; stage 1 revenue growth starts at 12.0%, fading to 2.5%."
+  ]
 }
