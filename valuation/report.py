@@ -178,12 +178,12 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
     return {
         "ticker": ticker.upper(),
         "as_of": as_of,
-        "price": {"value": price, "date": price_date, "source": "Alpha Vantage"},
+        "price": {"value": price, "date": price_date, "source": "Alpha Vantage quote"},
         "discount_rate": {
             "risk_free": rf, "raw_beta": raw_beta, "blume_beta": beta_adj,
             "beta_observations": beta_obs, "erp": ERP, "cost_of_equity": cost_eq,
             "cost_of_debt": cost_debt, "tax_rate": tax, "discount_rate_used": disc,
-            "source": "FRED DGS10; beta from Alpha Vantage daily prices vs SPY",
+            "source": "FRED DGS10; beta from Stooq daily prices vs SPY",
         },
         "inputs": {
             "latest_revenue": latest_rev, "shares_diluted": shares, "book_value_per_share": bvps,

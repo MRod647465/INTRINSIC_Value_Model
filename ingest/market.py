@@ -26,28 +26,48 @@ def _fred_key() -> str:
     return key
 
 
+STOOQ_URL = "https://stooq.com/q/d/l/"
+
+
 def daily_adjusted_closes(symbol: str) -> dict[str, float]:
-    """Return {YYYY-MM-DD: adjusted close}, full history (needs full output)."""
+    """Return {YYYY-MM-DD: close} for full daily history from Stooq (free, no key).
+
+    Stooq symbols are lowercase with a market suffix, e.g. aapl.us for US stocks.
+    """
+    resp = requests.get(STOOQ_URL, params={"s": f"{symbol.lower()}.us", "i": "d"},
+                        timeout=60)
+    resp.raise_for_status()
+    lines = resp.text.strip().splitlines()
+    if len(lines) < 2 or not lines[0].lower().startswith("date"):
+        raise RuntimeError(f"No daily history from Stooq for {symbol}")
+    out: dict[str, float] = {}
+    for line in lines[1:]:
+        parts = line.split(",")
+        if len(parts) < 5 or parts[4] in ("", "N/D"):
+            continue
+        out[parts[0]] = float(parts[4])
+    if not out:
+        raise RuntimeError(f"Stooq returned no usable rows for {symbol}")
+    return out
+
+
+def quote_price(symbol: str) -> tuple[float, str]:
+    """Latest price and date from Alpha Vantage GLOBAL_QUOTE (free tier)."""
     resp = requests.get(AV_URL, params={
-        "function": "TIME_SERIES_DAILY_ADJUSTED", "symbol": symbol,
-        "outputsize": "full", "apikey": _av_key(),
-    }, timeout=60)
+        "function": "GLOBAL_QUOTE", "symbol": symbol, "apikey": _av_key(),
+    }, timeout=30)
     resp.raise_for_status()
     data = resp.json()
-    if "Error Message" in data or "Note" in data or "Information" in data:
-        raise RuntimeError(f"Alpha Vantage returned no price data for {symbol}: "
+    q = data.get("Global Quote") or {}
+    if not q.get("05. price"):
+        raise RuntimeError(f"Alpha Vantage quote unavailable for {symbol}: "
                            f"{data.get('Error Message') or data.get('Note') or data.get('Information')}")
-    series = data.get("Time Series (Daily)")
-    if not series:
-        raise RuntimeError(f"No daily series for {symbol}")
-    return {d: float(v["5. adjusted close"]) for d, v in series.items()}
+    return float(q["05. price"]), q["07. latest trading day"]
 
 
 def latest_price(symbol: str) -> tuple[float, str]:
-    """Return (price, date) from the most recent close in the daily series."""
-    closes = daily_adjusted_closes(symbol)
-    last_day = max(closes)
-    return closes[last_day], last_day
+    """Return (price, date) for the report: Alpha Vantage quote."""
+    return quote_price(symbol)
 
 
 def daily_returns(closes: dict[str, float], start: str | None = None) -> dict[str, float]:
