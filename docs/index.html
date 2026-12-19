@@ -41,6 +41,19 @@
   .hist { display:flex; align-items:flex-end; gap:3px; height:160px; border-bottom:1px solid var(--line); margin-top:0.5rem; }
   .hist .bar { flex:1; background:var(--accent); opacity:0.75; min-height:1px; }
   .axis { display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-top:0.25rem; }
+  .home-intro { margin:0.5rem 0 1rem; }
+  .home-title { font-size:1.6rem; margin:0 0 0.2rem; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; margin-top:1rem; }
+  .card { display:block; background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem; color:var(--ink); text-decoration:none; box-shadow:0 1px 2px rgba(20,30,50,0.04); transition:box-shadow 0.15s, transform 0.15s; }
+  .card:hover { box-shadow:0 6px 18px rgba(20,30,50,0.10); transform:translateY(-1px); }
+  .card-top { display:flex; align-items:center; justify-content:space-between; }
+  .card-ticker { font-size:1.25rem; font-weight:700; letter-spacing:0.02em; color:var(--accent); }
+  .pill { font-size:0.75rem; text-transform:capitalize; background:#eef2fb; color:var(--accent); border-radius:999px; padding:0.2rem 0.6rem; }
+  .card-name { color:var(--muted); font-size:0.88rem; margin:0.25rem 0 0.9rem; min-height:1.1em; }
+  .card-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; }
+  .card-stat .label { color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.03em; }
+  .card-stat .value { font-size:1.02rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .card-foot { color:var(--muted); font-size:0.78rem; margin-top:0.9rem; padding-top:0.6rem; border-top:1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -70,32 +83,37 @@ async function getJSON(path) {
 async function showHome() {
   const main = $("#main");
   main.textContent = "";
-  main.appendChild(el("p", "Discounted cash flow, Graham and residual income models, built from SEC filings. Enter a ticker or pick one below.", "muted"));
-  const disclaimer = el("div", "Not investment advice. Values are estimates from stated assumptions and may be wrong.", "disclaimer");
-  main.appendChild(disclaimer);
-  const box = el("div", undefined, "list-page");
-  main.appendChild(box);
+  const intro = el("div", undefined, "home-intro");
+  intro.appendChild(el("h1", "Company valuations", "home-title"));
+  intro.appendChild(el("p", "Discounted cash flow, Graham and residual income models, built from SEC filings. Enter a ticker above or pick one below.", "muted"));
+  main.appendChild(intro);
+  main.appendChild(el("div", "Not investment advice. Values are estimates from stated assumptions and may be wrong.", "disclaimer"));
+  const grid = el("div", undefined, "cards");
+  main.appendChild(grid);
   try {
     const idx = await getJSON("data/index.json");
-    const tbl = el("table");
-    const head = el("tr");
-    [["Ticker"], ["Stage"], ["Price", "num"], ["Composite", "num"], ["Margin", "num"], ["As of"]].forEach(([h, c]) => head.appendChild(el("th", h, c || "")));
-    tbl.appendChild(head);
-    Object.entries(idx).forEach(([t, r]) => {
-      const row = el("tr");
-      const a = el("a", t); a.href = "?t=" + encodeURIComponent(t);
-      const td = el("td"); td.appendChild(a); row.appendChild(td);
-      row.appendChild(el("td", stage(r.stage)));
-      row.appendChild(el("td", usd(r.price), "num"));
-      row.appendChild(el("td", usd(r.composite), "num"));
+    const entries = Object.entries(idx);
+    if (!entries.length) { grid.appendChild(el("p", "No reports yet.", "empty")); return; }
+    entries.forEach(([t, r]) => {
       const mos = r.composite && r.price ? r.composite / r.price - 1 : null;
-      row.appendChild(el("td", pct(mos), "num " + cls(mos)));
-      row.appendChild(el("td", r.as_of, "muted"));
-      tbl.appendChild(row);
+      const card = el("a", undefined, "card");
+      card.href = "?t=" + encodeURIComponent(t);
+      const top = el("div", undefined, "card-top");
+      top.appendChild(el("span", t, "card-ticker"));
+      top.appendChild(el("span", stage(r.stage), "pill"));
+      card.appendChild(top);
+      card.appendChild(el("div", r.name || "", "card-name"));
+      const row = el("div", undefined, "card-stats");
+      const stat = (label, value, c) => { const s = el("div", undefined, "card-stat"); s.appendChild(el("div", label, "label")); s.appendChild(el("div", value, "value " + (c || ""))); return s; };
+      row.appendChild(stat("Price", usd(r.price)));
+      row.appendChild(stat("Composite", usd(r.composite)));
+      row.appendChild(stat("Margin", pct(mos), cls(mos)));
+      card.appendChild(row);
+      card.appendChild(el("div", "As of " + (r.as_of || "n/a"), "card-foot"));
+      grid.appendChild(card);
     });
-    box.appendChild(tbl);
   } catch (e) {
-    box.appendChild(el("p", "No reports yet.", "empty"));
+    grid.appendChild(el("p", "No reports yet.", "empty"));
   }
 }
 
