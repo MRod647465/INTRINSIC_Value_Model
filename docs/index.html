@@ -100,7 +100,7 @@ async function showHome() {
 }
 
 /* ---------- Company page ---------- */
-const TABS = ["Overview", "Valuation", "Horizons", "Comps", "Sensitivity", "Monte Carlo", "Ratios", "Risk", "Methodology"];
+const TABS = ["Overview", "Company", "Valuation", "Horizons", "Comps", "Sensitivity", "Monte Carlo", "Ratios", "Risk", "Events", "Methodology"];
 
 function kv(label, value, extraCls) {
   const s = el("div", undefined, "stat");
@@ -248,6 +248,53 @@ function panelMethodology(r) {
   return wrap;
 }
 
+function panelCompany(r) {
+  const wrap = el("div");
+  const c = r.company || {};
+  if (c.error) { wrap.appendChild(el("p", "Company profile unavailable: " + c.error, "empty")); }
+  else {
+    wrap.appendChild(table(["Item", "Value"], [
+      ["Legal name", c.name || "n/a"], ["Industry (SIC)", c.sic_description || "n/a"],
+      ["State of incorporation", c.state_of_incorporation || "n/a"], ["Fiscal year end (MMDD)", c.fiscal_year_end || "n/a"],
+    ], 2));
+    if (c.latest_10k) wrap.appendChild(el("p", "Latest 10-K (filed " + c.latest_10k.filed + "): ", "note")).appendChild(linkTo(c.latest_10k.url, "Open on SEC EDGAR"));
+  }
+  wrap.appendChild(el("h3", "Recent news"));
+  const h = r.headlines || {};
+  if (h.error) wrap.appendChild(el("p", "Headlines unavailable: " + h.error, "muted"));
+  else {
+    wrap.appendChild(el("p", "Tone of recent headlines: " + (h.tone || "n/a") + " (a rough word count, for context only; it does not change the valuation).", "muted"));
+    if (!h.items || !h.items.length) wrap.appendChild(el("p", "No recent headlines found.", "muted"));
+    else {
+      const ul = el("ul");
+      h.items.forEach(it => { const li = el("li"); li.appendChild(linkTo(it.url, it.title)); li.appendChild(el("span", "  " + it.source + " · " + it.date, "muted")); ul.appendChild(li); });
+      wrap.appendChild(ul);
+    }
+  }
+  return wrap;
+}
+
+function linkTo(href, text) { const a = el("a", text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; }
+
+function panelEvents(r) {
+  const wrap = el("div");
+  if (r.events_error) wrap.appendChild(el("p", "Filings unavailable: " + r.events_error, "muted"));
+  const list = r.events || [];
+  if (!list.length) { wrap.appendChild(el("p", "No 8-K filings in the last 12 months.", "empty")); return wrap; }
+  wrap.appendChild(el("p", list.length + " 8-K filings in the last 12 months.", "muted"));
+  const t = el("table");
+  const head = el("tr"); ["Filed", "What it covers", "Filing"].forEach(x => head.appendChild(el("th", x))); t.appendChild(head);
+  list.forEach(f => {
+    const tr = el("tr");
+    tr.appendChild(el("td", f.filed));
+    tr.appendChild(el("td", f.items.length ? f.items.map(i => i.label).join("; ") : "Not specified"));
+    const td = el("td"); td.appendChild(linkTo(f.url, "Open on SEC EDGAR")); tr.appendChild(td);
+    t.appendChild(tr);
+  });
+  wrap.appendChild(t);
+  return wrap;
+}
+
 function panelComps(r) {
   const wrap = el("div");
   const c = r.comps;
@@ -333,7 +380,7 @@ function panelMonteCarlo(r) {
 }
 
 const PANELS = { Overview: panelOverview, Valuation: panelValuation, Horizons: panelHorizons,
-                 Comps: panelComps, Sensitivity: panelSensitivity, "Monte Carlo": panelMonteCarlo,
+                 Company: panelCompany, Events: panelEvents, Comps: panelComps, Sensitivity: panelSensitivity, "Monte Carlo": panelMonteCarlo,
                  Ratios: panelRatios, Risk: panelRisk, Methodology: panelMethodology };
 
 async function showTicker(t) {

@@ -515,6 +515,21 @@ def main(ticker: str) -> None:
                           rf_pct, aaa_pct, stock_closes=stock_closes, spy_closes=spy_closes, comps=comps,
                           as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                           sic=sic)
+    from ingest import events as ev
+    from ingest import headlines as hl
+    try:
+        prof = ev.profile(cik)
+    except Exception as exc:
+        prof = {"error": f"{type(exc).__name__}: {str(exc)[:80]}"}
+    try:
+        filings = ev.recent_8k(cik)
+    except Exception as exc:
+        filings = []
+        report["events_error"] = f"{type(exc).__name__}: {str(exc)[:80]}"
+    report["company"] = prof
+    report["events"] = filings
+    report["headlines"] = hl.fetch(f"{ticker.upper()} stock")
+
     out_dir = Path("docs/data")
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{ticker.upper()}.json"
