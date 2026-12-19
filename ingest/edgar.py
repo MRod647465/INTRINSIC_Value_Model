@@ -74,9 +74,18 @@ def annual_series(facts: dict, tag: str, unit: str = "USD") -> dict[int, float]:
 
 
 def extract_metric(facts: dict, metric: str, unit: str = "USD") -> tuple[dict[int, float], str | None]:
-    """Return (series, tag_used) for a metric, trying each candidate tag in order."""
+    """Merge annual values across every candidate tag for a metric.
+
+    Companies switch tags over time (for example, Revenues then RevenueFromContract...),
+    so each year takes its value from the first candidate tag that reports it.
+    Returns (series, tags_used) where tags_used lists the tags that contributed.
+    """
+    merged: dict[int, float] = {}
+    used: list[str] = []
     for tag in TAGS[metric]:
         series = annual_series(facts, tag, unit)
-        if series:
-            return series, tag
-    return {}, None
+        new_years = {y: v for y, v in series.items() if y not in merged}
+        if new_years:
+            merged.update(new_years)
+            used.append(tag)
+    return merged, ("+".join(used) if used else None)
