@@ -1,0 +1,81 @@
+{
+  "ticker": "AAPL",
+  "as_of": "2026-12-19 22:01 UTC",
+  "price": {
+    "value": 337.76,
+    "date": "2026-12-18",
+    "source": "Alpha Vantage quote"
+  },
+  "discount_rate": {
+    "risk_free": 0.0499,
+    "raw_beta": 1.120484004001315,
+    "blume_beta": 1.0807242826808812,
+    "beta_observations": 1255,
+    "erp": 0.05,
+    "cost_of_equity": 0.10393621413404405,
+    "cost_of_debt": 0.0649,
+    "tax_rate": 0.21,
+    "discount_rate_used": 0.10322349782936928,
+    "source": "FRED DGS10; beta from Tiingo daily prices vs SPY"
+  },
+  "inputs": {
+    "latest_revenue": 478834000000.0,
+    "shares_diluted": 14720306000.0,
+    "book_value_per_share": 7.614855289013693,
+    "eps_diluted": 8.98,
+    "net_debt": 31903000000.0,
+    "aaa_yield_pct": 6.06,
+    "tags_used": {
+      "revenue": "Revenues+RevenueFromContractWithCustomerExcludingAssessedTax+SalesRevenueNet",
+      "operating_income": "OperatingIncomeLoss",
+      "net_income": "NetIncomeLoss",
+      "eps_diluted": "EarningsPerShareDiluted",
+      "cfo": "NetCashProvidedByUsedInOperatingActivities",
+      "capex": "PaymentsToAcquirePropertyPlantAndEquipment",
+      "equity": "StockholdersEquity",
+      "cash": "CashAndCashEquivalentsAtCarryingValue",
+      "debt_long_term": "LongTermDebtNoncurrent+LongTermDebt",
+      "shares_diluted": "WeightedAverageNumberOfDilutedSharesOutstanding",
+      "da": "DepreciationDepletionAndAmortization+DepreciationAmortizationAndAccretionNet",
+      "sbc": "ShareBasedCompensation",
+      "tax_expense": "IncomeTaxExpenseBenefit",
+      "pretax_income": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest+IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+      "current_assets": "AssetsCurrent",
+      "current_liabilities": "LiabilitiesCurrent"
+    }
+  },
+  "models": {
+    "dcf": {
+      "value": 147.6631966284902,
+      "excluded_reason": null
+    },
+    "graham_number": {
+      "value": 39.22475635546022,
+      "excluded_reason": null
+    },
+    "graham_revised": {
+      "value": 83.01994488912861,
+      "excluded_reason": null
+    },
+    "residual_income": {
+      "value": 82.21433050740104,
+      "excluded_reason": null
+    }
+  },
+  "dcf_method": "bottom-up",
+  "stage": "high_growth",
+  "composite": {
+    "value": 121.39054937047564,
+    "margin_of_safety": -0.6406011683725852,
+    "weights_used": {
+      "dcf": 0.6428571428571429,
+      "graham_number": 0.07142857142857144,
+      "graham_revised": 0.2142857142857143,
+      "residual_income": 0.07142857142857144
+    },
+    "method": "Stage-weighted average of applicable models; weights renormalized"
+  },
+  "notes": [
+    "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital -11.1%. Revenue growth fades from 12.0% to 2.5%."
+  ]
+}
