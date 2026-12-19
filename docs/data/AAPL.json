@@ -1,6 +1,97 @@
 {
+  "disclaimer": "Not investment advice. Values are estimates from stated assumptions and may be wrong.",
+  "horizons": {
+    "current": {
+      "years": 0,
+      "rolled_forward": 117.54596095371889,
+      "dcf_implied": 142.64713250534157,
+      "implied_return_rolled": null,
+      "implied_return_dcf": null
+    },
+    "1y": {
+      "years": 1,
+      "rolled_forward": 128.50862853748717,
+      "dcf_implied": 148.7076237631933,
+      "implied_return_rolled": -0.6195267985034132,
+      "implied_return_dcf": -0.5597239940691814
+    },
+    "3y": {
+      "years": 3,
+      "rolled_forward": 153.97064501185855,
+      "dcf_implied": 160.07974143963466,
+      "implied_return_rolled": -0.23037959962695287,
+      "implied_return_dcf": -0.22033258116834897
+    },
+    "5y": {
+      "years": 5,
+      "rolled_forward": 185.000572136854,
+      "dcf_implied": 170.41434371941008,
+      "implied_return_rolled": -0.11343012314871459,
+      "implied_return_dcf": -0.12787329287934346
+    }
+  },
+  "ratios": {
+    "pe": 37.61247216035635,
+    "ev_ebitda": 29.179254018170578,
+    "price_to_book": 44.35540626586852,
+    "price_to_sales": 10.383411692904012,
+    "fcf_yield": 0.027364823081693367,
+    "dividend_yield": 0.003161950841324906,
+    "operating_margin": 0.3300997840587761,
+    "net_margin": 0.27603511864236874,
+    "roe": 1.17915480895328,
+    "current_ratio": 1.0231998352117235,
+    "debt_to_equity": 0.608494732052849,
+    "net_debt_to_ebitda": 0.1860385104323385,
+    "revenue_cagr": 0.16340915283524682,
+    "eps_cagr": 0.02116431287053544
+  },
+  "risk": {
+    "1y": {
+      "annualized_return": 0.24634282907520966,
+      "annualized_volatility": 0.253818927679827,
+      "sharpe": 0.7739486998503403,
+      "sortino": 1.120307532178416,
+      "max_drawdown": -0.12706218274118897,
+      "beta_blume": null,
+      "alpha_jensen": 0.1523248611992526,
+      "correlation_spy": 0.35977216892735236,
+      "var_95_one_day": 0.02142386288742637
+    },
+    "3y": {
+      "annualized_return": 0.20515769706592546,
+      "annualized_volatility": 0.2713122658703223,
+      "sharpe": 0.5722472464261279,
+      "sortino": 0.8513033995260719,
+      "max_drawdown": -0.33360610113961353,
+      "beta_blume": null,
+      "alpha_jensen": 0.02597986099285557,
+      "correlation_spy": 0.5855576854887414,
+      "var_95_one_day": 0.025295971382208404
+    },
+    "5y": {
+      "annualized_return": 0.15386330958309302,
+      "annualized_volatility": 0.279589186229876,
+      "sharpe": 0.3718430994595593,
+      "sortino": 0.5444688005460481,
+      "max_drawdown": -0.33360610113961353,
+      "beta_blume": 1.0807242826808812,
+      "alpha_jensen": 0.03500385987562997,
+      "correlation_spy": 0.7060011411173347,
+      "var_95_one_day": 0.02718625345222392
+    }
+  },
+  "methodology": [
+    "Discount rate: cost of equity from CAPM (FRED 10-year Treasury, Blume-adjusted beta vs SPY, 5% equity risk premium), combined with cost of debt into WACC using market-value weights.",
+    "DCF: bottom-up free cash flow (operating margin, tax, D&A, capex fading to 1.1x D&A, working capital, stock-based compensation). Revenue growth fades from up to 12% to 2.5% over 10 years. Mid-year discounting.",
+    "Graham Number: square root of 22.5 x EPS x book value per share.",
+    "Graham revised: EPS x (8.5 + 2g) x 4.4 / AAA yield, with g the 5-year EPS growth capped at 15%.",
+    "Residual income: book value plus discounted excess returns (ROE minus cost of equity), with book value growing by retained earnings.",
+    "Composite: weighted average of applicable models, with weights set by the company's stage and renormalized over applicable models.",
+    "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
+  ],
   "ticker": "AAPL",
-  "as_of": "2026-12-19 22:10 UTC",
+  "as_of": "2026-12-19 22:22 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -80,6 +171,7 @@
   },
   "notes": [
     "Working capital is negative (-11.1% of revenue); held at zero change so growth does not release cash.",
-    "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital 0.0%. Revenue growth fades from 12.0% to 2.5%."
+    "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital 0.0%. Revenue growth fades from 12.0% to 2.5%.",
+    "Horizons roll the composite forward at the cost of equity, less dividends at the payout ratio times current EPS. The DCF-implied values hold net debt constant and do not add cash generated in between."
   ]
 }
