@@ -1,6 +1,6 @@
 {
   "ticker": "AAPL",
-  "as_of": "2026-12-19 22:01 UTC",
+  "as_of": "2026-12-19 22:05 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -46,7 +46,7 @@
   },
   "models": {
     "dcf": {
-      "value": 147.6631966284902,
+      "value": 145.7546701599134,
       "excluded_reason": null
     },
     "graham_number": {
@@ -65,8 +65,8 @@
   "dcf_method": "bottom-up",
   "stage": "high_growth",
   "composite": {
-    "value": 121.39054937047564,
-    "margin_of_safety": -0.6406011683725852,
+    "value": 120.16363949781912,
+    "margin_of_safety": -0.6442336585213787,
     "weights_used": {
       "dcf": 0.6428571428571429,
       "graham_number": 0.07142857142857144,
