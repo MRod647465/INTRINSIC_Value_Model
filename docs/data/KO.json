@@ -30,6 +30,12 @@
       "implied_return_dcf": -0.0876440966125338
     }
   },
+  "comps": {
+    "status": "not available",
+    "reason": "No peers passed the similarity threshold.",
+    "candidates_checked": 30,
+    "skipped": 29
+  },
   "sensitivity": {
     "dcf_discount_terminal": {
       "title": "DCF value per share: discount rate vs terminal growth",
@@ -394,7 +400,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "KO",
-  "as_of": "2026-12-19 22:25 UTC",
+  "as_of": "2026-12-19 23:42 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
@@ -455,6 +461,10 @@
     "residual_income": {
       "value": 14.853140885129095,
       "excluded_reason": null
+    },
+    "comps": {
+      "value": null,
+      "excluded_reason": "No peers passed the similarity threshold."
     }
   },
   "dcf_method": "bottom-up",
