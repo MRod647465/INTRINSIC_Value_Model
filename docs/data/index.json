@@ -5,6 +5,12 @@
     "composite": 121.39054937047564,
     "stage": "high_growth"
   },
+  "KO": {
+    "as_of": "2026-12-19 22:03 UTC",
+    "price": 93.38,
+    "composite": 32.71979248786413,
+    "stage": "mature"
+  },
   "MSFT": {
     "as_of": "2026-12-19 22:02 UTC",
     "price": 452.15,
