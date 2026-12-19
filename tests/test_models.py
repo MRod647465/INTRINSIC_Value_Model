@@ -94,10 +94,17 @@ def test_project_fcf_nopat_and_sbc():
     assert path == [pytest.approx(expected)]
 
 
-def test_project_fcf_terminal_capex_not_below_da():
-    # Final year: capex 1% of revenue but D&A 5% -> capex set to D&A
+def test_project_fcf_capex_fades_to_terminal():
+    # Single year: capex fades fully to 1.1 * D&A (5% * 1.1 = 5.5% of 100 = 5.5)
+    # FCF = NOPAT 0 + D&A 5 - capex 5.5 = -0.5
     path = project_fcf(100, [0.0], 0.0, 0.0, 0.05, 0.01, 0.0, 0.0)
-    assert path == [pytest.approx(0.0)]  # NOPAT 0 + D&A 5 - capex 5 = 0
+    assert path == [pytest.approx(-0.5)]
+
+
+def test_project_fcf_capex_midpoint_fade():
+    # Two years, capex from 2% to 4.4% (1.1 * 4%): year 1 at 3.2%, year 2 at 4.4%
+    path = project_fcf(100, [0.0, 0.0], 0.0, 0.0, 0.04, 0.02, 0.0, 0.0)
+    assert path == [pytest.approx(0.8), pytest.approx(-0.4)]  # D&A 4 - capex 3.2, then D&A 4 - capex 4.4
 
 
 def test_dcf_from_fcf_matches_perpetuity():

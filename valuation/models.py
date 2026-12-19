@@ -96,26 +96,30 @@ def residual_income_per_share(book_value_ps: float, roe_series: list[float],
     return value
 
 
+TERMINAL_CAPEX_TO_DA = 1.1
+
+
 def project_fcf(revenue0: float, growth_path: list[float], op_margin: float, tax_rate: float,
                 da_pct: float, capex_pct: float, nwc_pct: float, sbc_pct: float) -> list[float]:
     """Bottom-up free cash flow, one value per forecast year.
 
     FCF = NOPAT + D&A - capex - change in net working capital - stock-based compensation.
-    Revenue follows growth_path. Margins and ratios are held at their historical levels.
-    In the final forecast year, capex is at least D&A, so the terminal year does not assume
-    the asset base shrinks while the company grows.
+    Revenue follows growth_path. Operating margin, D&A, working capital and SBC are held at
+    historical levels. Capex fades linearly from its historical rate to a terminal rate of
+    TERMINAL_CAPEX_TO_DA times D&A, so heavy spending today does not run forever, and the
+    terminal year still funds some growth.
     """
     fcf: list[float] = []
     rev_prev = revenue0
     nwc_prev = nwc_pct * revenue0
-    last = len(growth_path) - 1
+    n = len(growth_path)
+    terminal_capex_pct = da_pct * TERMINAL_CAPEX_TO_DA
     for t, g in enumerate(growth_path):
         rev = rev_prev * (1 + g)
         nopat = rev * op_margin * (1 - tax_rate)
         da = rev * da_pct
-        capex = rev * capex_pct
-        if t == last:
-            capex = max(capex, da)
+        frac = (t + 1) / n
+        capex = rev * (capex_pct + (terminal_capex_pct - capex_pct) * frac)
         nwc = nwc_pct * rev
         sbc = rev * sbc_pct
         fcf.append(nopat + da - capex - (nwc - nwc_prev) - sbc)
