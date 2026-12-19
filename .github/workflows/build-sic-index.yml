@@ -28,4 +28,5 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add docs/data/sic_index.json
           git commit -m "Update SIC index" || echo "Nothing to commit"
+          git pull --rebase -q origin main
           git push
