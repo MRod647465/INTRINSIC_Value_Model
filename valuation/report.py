@@ -37,13 +37,14 @@ CREDIT_SPREAD = 0.015
 
 
 STAGE_WEIGHTS = {
-    # Defaults from the agreed spec. Models not applicable are dropped and weights renormalized.
-    "high_growth": {"dcf": 0.45, "graham_number": 0.05, "graham_revised": 0.15, "residual_income": 0.05},
-    "mature": {"dcf": 0.40, "graham_number": 0.15, "graham_revised": 0.20, "residual_income": 0.10},
-    "declining": {"dcf": 0.25, "graham_number": 0.20, "graham_revised": 0.20, "residual_income": 0.15},
-    "early_or_unprofitable": {"dcf": 0.50, "residual_income": 0.25},
-    "financial": {"residual_income": 0.60, "graham_number": 0.20, "graham_revised": 0.20},
-    "unknown": {"dcf": 0.25, "graham_number": 0.25, "graham_revised": 0.25, "residual_income": 0.25},
+    # Defaults from the agreed spec, each row summing to 1. Models not applicable are dropped
+    # and the rest renormalized.
+    "high_growth": {"dcf": 0.45, "graham_number": 0.05, "graham_revised": 0.15, "residual_income": 0.05, "comps": 0.30},
+    "mature": {"dcf": 0.40, "graham_number": 0.15, "graham_revised": 0.20, "residual_income": 0.10, "comps": 0.15},
+    "declining": {"dcf": 0.25, "graham_number": 0.20, "graham_revised": 0.20, "residual_income": 0.15, "comps": 0.20},
+    "early_or_unprofitable": {"dcf": 0.50, "residual_income": 0.25, "comps": 0.25},
+    "financial": {"residual_income": 0.50, "graham_number": 0.15, "graham_revised": 0.10, "comps": 0.25},
+    "unknown": {"dcf": 0.20, "graham_number": 0.20, "graham_revised": 0.20, "residual_income": 0.20, "comps": 0.20},
 }
 
 
@@ -99,7 +100,8 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
                  price: float, price_date: str, raw_beta: float, beta_obs: int,
                  rf_pct: float, aaa_pct: float, as_of: str, sic: int | None = None,
                  stock_closes: dict[str, float] | None = None,
-                 spy_closes: dict[str, float] | None = None) -> dict:
+                 spy_closes: dict[str, float] | None = None,
+                 comps: dict | None = None) -> dict:
     """metrics: {name: {fiscal_year: value}} for revenue, net_income, eps_diluted, cfo, capex,
     equity, cash, debt_long_term, shares_diluted."""
     notes: list[str] = []
@@ -272,11 +274,15 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         if ri is None:
             excluded["residual_income"] = "Model inputs not valid."
 
+    comps_val = comps.get("value") if comps and comps.get("status") == "ok" else None
+    if comps_val is None:
+        excluded["comps"] = (comps or {}).get("reason", "Comps not run.")
     values = {
         "dcf": dcf_val,
         "graham_number": graham,
         "graham_revised": graham_rev,
         "residual_income": ri,
+        "comps": comps_val,
     }
     applicable = {k: v for k, v in values.items() if v is not None}
     stage = classify_stage(rev, ni, financial)
@@ -417,6 +423,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
     return {
         "disclaimer": "Not investment advice. Values are estimates from stated assumptions and may be wrong.",
         "horizons": horizons,
+        "comps": comps,
         "sensitivity": sensitivity_out,
         "monte_carlo": monte_carlo_out,
         "ratios": ratios,
@@ -476,8 +483,36 @@ def main(ticker: str) -> None:
     rf_pct = market.latest_fred("DGS10")
     aaa_pct = market.latest_fred("AAA")
 
+    # Comps inputs for the target
+    from valuation import comps as cp
+    from valuation import comps_run
+
+    def last(name: str) -> float | None:
+        ser = metrics.get(name, {})
+        return ser[max(ser)] if ser else None
+
+    shares_now = last("shares_diluted")
+    debt_now = last("debt_long_term") or 0.0
+    cash_now = last("cash") or 0.0
+    net_debt_now = debt_now - cash_now
+    op_now = last("operating_income")
+    da_now = last("da")
+    eq_now = last("equity")
+    rev_now = last("revenue")
+    eps_now = last("eps_diluted")
+    target_metrics = {
+        "eps": eps_now or 0.0,
+        "ebitda": (op_now + da_now) if op_now is not None and da_now is not None else 0.0,
+        "revenue": rev_now or 0.0,
+        "bvps": (eq_now / shares_now) if eq_now and shares_now else 0.0,
+    }
+    market_cap_now = price * shares_now if shares_now else 0.0
+    target_features = cp.features(metrics, market_cap_now, net_debt_now) if shares_now else None
+    comps = comps_run.run(ticker, sic, target_metrics, price, shares_now or 0.0, net_debt_now,
+                          target_features)
+
     report = build_report(ticker, metrics, tags, price, price_date, raw_beta, n,
-                          rf_pct, aaa_pct, stock_closes=stock_closes, spy_closes=spy_closes,
+                          rf_pct, aaa_pct, stock_closes=stock_closes, spy_closes=spy_closes, comps=comps,
                           as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                           sic=sic)
     out_dir = Path("docs/data")

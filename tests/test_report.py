@@ -162,3 +162,21 @@ def test_risk_block_populated_with_price_history():
     for key in ["annualized_volatility", "sharpe", "max_drawdown"]:
         assert key in r["risk"]["3y"]
     assert r["risk"]["3y"]["max_drawdown"] <= 0
+
+
+def test_comps_model_included_when_available():
+    comps = {"status": "ok", "value": 150.0, "peers": [], "peer_count": 3}
+    r = _run(_metrics(), comps=comps)
+    assert r["models"]["comps"]["value"] == 150.0
+
+
+def test_comps_excluded_with_reason_when_unavailable():
+    r = _run(_metrics(), comps={"status": "not available", "reason": "No peers."})
+    assert r["models"]["comps"]["value"] is None
+    assert r["models"]["comps"]["excluded_reason"] == "No peers."
+
+
+def test_stage_weights_sum_to_one():
+    from valuation.report import STAGE_WEIGHTS
+    for stage, w in STAGE_WEIGHTS.items():
+        assert abs(sum(w.values()) - 1.0) < 1e-9, stage
