@@ -1,6 +1,6 @@
 {
   "ticker": "MSFT",
-  "as_of": "2026-12-19 22:06 UTC",
+  "as_of": "2026-12-19 22:10 UTC",
   "price": {
     "value": 452.15,
     "date": "2026-12-18",
@@ -40,6 +40,7 @@
       "sbc": "ShareBasedCompensation+AllocatedShareBasedCompensationExpense",
       "tax_expense": "IncomeTaxExpenseBenefit",
       "pretax_income": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest+IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+      "dividends": "PaymentsOfDividendsCommonStock",
       "current_assets": "AssetsCurrent",
       "current_liabilities": "LiabilitiesCurrent"
     }
@@ -58,15 +59,17 @@
       "excluded_reason": null
     },
     "residual_income": {
-      "value": 99.02052398313239,
+      "value": 96.73216187440363,
       "excluded_reason": null
     }
   },
   "dcf_method": "bottom-up",
+  "terminal_value_share": 0.5827243480443478,
+  "payout_ratio": 0.22707487596206954,
   "stage": "high_growth",
   "composite": {
-    "value": 281.2596585413547,
-    "margin_of_safety": -0.3779505506107381,
+    "value": 281.0962041050169,
+    "margin_of_safety": -0.3783120555014554,
     "weights_used": {
       "dcf": 0.6428571428571429,
       "graham_number": 0.07142857142857144,

@@ -1,6 +1,6 @@
 {
   "ticker": "KO",
-  "as_of": "2026-12-19 22:07 UTC",
+  "as_of": "2026-12-19 22:10 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
@@ -40,13 +40,14 @@
       "sbc": "ShareBasedCompensation",
       "tax_expense": "IncomeTaxExpenseBenefit",
       "pretax_income": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+      "dividends": "PaymentsOfDividends",
       "current_assets": "AssetsCurrent",
       "current_liabilities": "LiabilitiesCurrent"
     }
   },
   "models": {
     "dcf": {
-      "value": 51.07778044403622,
+      "value": 50.041033416241966,
       "excluded_reason": null
     },
     "graham_number": {
@@ -58,15 +59,17 @@
       "excluded_reason": null
     },
     "residual_income": {
-      "value": 17.117169264676,
+      "value": 14.853140885129095,
       "excluded_reason": null
     }
   },
   "dcf_method": "bottom-up",
+  "terminal_value_share": 0.6603414064348955,
+  "payout_ratio": 0.7327622055910507,
   "stage": "mature",
   "composite": {
-    "value": 34.69037344895203,
-    "margin_of_safety": -0.6285031757447844,
+    "value": 33.93613621474921,
+    "margin_of_safety": -0.6365802504310429,
     "weights_used": {
       "dcf": 0.47058823529411764,
       "graham_number": 0.1764705882352941,
@@ -76,6 +79,7 @@
     "method": "Stage-weighted average of applicable models; weights renormalized"
   },
   "notes": [
-    "DCF (bottom-up): operating margin 24.9%, tax 18.0%, D&A 2.3% of revenue, capex 4.3%, SBC 0.6%, working capital -12.0%. Revenue growth fades from 6.0% to 2.5%."
+    "Working capital is negative (-12.0% of revenue); held at zero change so growth does not release cash.",
+    "DCF (bottom-up): operating margin 24.9%, tax 18.0%, D&A 2.3% of revenue, capex 4.3%, SBC 0.6%, working capital 0.0%. Revenue growth fades from 6.0% to 2.5%."
   ]
 }

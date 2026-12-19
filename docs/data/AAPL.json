@@ -1,6 +1,6 @@
 {
   "ticker": "AAPL",
-  "as_of": "2026-12-19 22:05 UTC",
+  "as_of": "2026-12-19 22:10 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -40,13 +40,14 @@
       "sbc": "ShareBasedCompensation",
       "tax_expense": "IncomeTaxExpenseBenefit",
       "pretax_income": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest+IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+      "dividends": "PaymentsOfDividendsCommonStock+PaymentsOfDividends",
       "current_assets": "AssetsCurrent",
       "current_liabilities": "LiabilitiesCurrent"
     }
   },
   "models": {
     "dcf": {
-      "value": 145.7546701599134,
+      "value": 142.64713250534157,
       "excluded_reason": null
     },
     "graham_number": {
@@ -58,15 +59,17 @@
       "excluded_reason": null
     },
     "residual_income": {
-      "value": 82.21433050740104,
+      "value": 73.53466978114403,
       "excluded_reason": null
     }
   },
   "dcf_method": "bottom-up",
+  "terminal_value_share": 0.5070104145368071,
+  "payout_ratio": 0.13971209181619523,
   "stage": "high_growth",
   "composite": {
-    "value": 120.16363949781912,
-    "margin_of_safety": -0.6442336585213787,
+    "value": 117.54596095371889,
+    "margin_of_safety": -0.651983772638208,
     "weights_used": {
       "dcf": 0.6428571428571429,
       "graham_number": 0.07142857142857144,
@@ -76,6 +79,7 @@
     "method": "Stage-weighted average of applicable models; weights renormalized"
   },
   "notes": [
-    "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital -11.1%. Revenue growth fades from 12.0% to 2.5%."
+    "Working capital is negative (-11.1% of revenue); held at zero change so growth does not release cash.",
+    "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital 0.0%. Revenue growth fades from 12.0% to 2.5%."
   ]
 }
