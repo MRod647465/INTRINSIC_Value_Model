@@ -1,6 +1,6 @@
 {
   "ticker": "AAPL",
-  "as_of": "2026-12-19 21:53 UTC",
+  "as_of": "2026-12-19 21:54 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -16,7 +16,7 @@
     "cost_of_debt": 0.0649,
     "tax_rate": 0.21,
     "discount_rate_used": 0.10322349782936928,
-    "source": "FRED DGS10; beta from Stooq daily prices vs SPY"
+    "source": "FRED DGS10; beta from Tiingo daily prices vs SPY"
   },
   "inputs": {
     "latest_revenue": 62900000000.0,
