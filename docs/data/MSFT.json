@@ -1,6 +1,6 @@
 {
   "ticker": "MSFT",
-  "as_of": "2026-12-19 22:02 UTC",
+  "as_of": "2026-12-19 22:06 UTC",
   "price": {
     "value": 452.15,
     "date": "2026-12-18",
@@ -46,7 +46,7 @@
   },
   "models": {
     "dcf": {
-      "value": 133.6960478903558,
+      "value": 242.05237691059315,
       "excluded_reason": null
     },
     "graham_number": {
@@ -65,8 +65,8 @@
   "dcf_method": "bottom-up",
   "stage": "high_growth",
   "composite": {
-    "value": 211.6020184569164,
-    "margin_of_safety": -0.5320092481324419,
+    "value": 281.2596585413547,
+    "margin_of_safety": -0.3779505506107381,
     "weights_used": {
       "dcf": 0.6428571428571429,
       "graham_number": 0.07142857142857144,
