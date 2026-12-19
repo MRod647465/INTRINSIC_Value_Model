@@ -37,7 +37,7 @@ def test_all_models_run_on_healthy_company():
     r = _run(_metrics())
     for name in ["dcf", "graham_number", "graham_revised", "residual_income"]:
         assert r["models"][name]["value"] is not None, name
-    assert r["composite"]["median_value"] is not None
+    assert r["composite"]["value"] is not None
 
 
 def test_graham_number_matches_formula():
@@ -71,3 +71,30 @@ def test_debt_free_uses_cost_of_equity():
 def test_short_beta_history_is_noted():
     r = _run(_metrics(), beta_obs=400)
     assert any("3 years" in n for n in r["notes"])
+
+
+from valuation.report import classify_stage  # noqa: E402
+
+
+def test_stage_high_growth():
+    rev = {2019: 100, 2023: 250}  # ~26% CAGR
+    ni = {2021: 5, 2022: 6, 2023: 7}
+    assert classify_stage(rev, ni) == "high_growth"
+
+
+def test_stage_unprofitable():
+    rev = {2019: 100, 2023: 120}
+    ni = {2021: -5, 2022: -6, 2023: -7}
+    assert classify_stage(rev, ni) == "early_or_unprofitable"
+
+
+def test_stage_declining():
+    rev = {2019: 100, 2023: 80}
+    ni = {2021: 5, 2022: 6, 2023: 7}
+    assert classify_stage(rev, ni) == "declining"
+
+
+def test_composite_uses_stage_weights():
+    r = _run(_metrics())
+    weights = r["composite"]["weights_used"]
+    assert abs(sum(weights.values()) - 1.0) < 1e-9

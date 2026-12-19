@@ -94,3 +94,45 @@ def residual_income_per_share(book_value_ps: float, roe_series: list[float],
         value += residual / (1 + cost_eq) ** t
         bv = bv + roe * bv
     return value
+
+
+def project_fcf(revenue0: float, growth_path: list[float], op_margin: float, tax_rate: float,
+                da_pct: float, capex_pct: float, nwc_pct: float, sbc_pct: float) -> list[float]:
+    """Bottom-up free cash flow, one value per forecast year.
+
+    FCF = NOPAT + D&A - capex - change in net working capital - stock-based compensation.
+    Revenue follows growth_path. Margins and ratios are held at their historical levels.
+    In the final forecast year, capex is at least D&A, so the terminal year does not assume
+    the asset base shrinks while the company grows.
+    """
+    fcf: list[float] = []
+    rev_prev = revenue0
+    nwc_prev = nwc_pct * revenue0
+    last = len(growth_path) - 1
+    for t, g in enumerate(growth_path):
+        rev = rev_prev * (1 + g)
+        nopat = rev * op_margin * (1 - tax_rate)
+        da = rev * da_pct
+        capex = rev * capex_pct
+        if t == last:
+            capex = max(capex, da)
+        nwc = nwc_pct * rev
+        sbc = rev * sbc_pct
+        fcf.append(nopat + da - capex - (nwc - nwc_prev) - sbc)
+        rev_prev, nwc_prev = rev, nwc
+    return fcf
+
+
+def dcf_from_fcf(fcf_path: list[float], terminal_growth: float, discount_rate: float,
+                 net_debt: float, shares: float, mid_year: bool = True) -> float | None:
+    """Discount a forecast FCF series plus a Gordon terminal value; return value per share."""
+    if shares <= 0 or not fcf_path or discount_rate <= terminal_growth:
+        return None
+    pv = 0.0
+    n = len(fcf_path)
+    for t, cf in enumerate(fcf_path, start=1):
+        period = t - 0.5 if mid_year else t
+        pv += cf / (1 + discount_rate) ** period
+    tv = fcf_path[-1] * (1 + terminal_growth) / (discount_rate - terminal_growth)
+    pv += tv / (1 + discount_rate) ** (n - 0.5 if mid_year else n)
+    return (pv - net_debt) / shares

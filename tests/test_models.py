@@ -76,3 +76,30 @@ def test_residual_income_one_year():
 
 def test_residual_income_not_applicable_on_negative_equity():
     assert residual_income_per_share(-5, [0.1], 0.09) is None
+
+
+from valuation.models import dcf_from_fcf, project_fcf  # noqa: E402
+
+
+def test_project_fcf_no_growth_no_reinvestment():
+    # Revenue 100 flat, 10% margin, 0 tax, no D&A/capex/NWC/SBC -> FCF = 10 each year
+    path = project_fcf(100, [0.0, 0.0], 0.10, 0.0, 0.0, 0.0, 0.0, 0.0)
+    assert path == [pytest.approx(10.0), pytest.approx(10.0)]
+
+
+def test_project_fcf_nopat_and_sbc():
+    # Revenue 100 -> 110 (10% growth), margin 20%, tax 25%, SBC 1% of revenue
+    path = project_fcf(100, [0.10], 0.20, 0.25, 0.0, 0.0, 0.0, 0.01)
+    expected = 110 * 0.20 * 0.75 - 110 * 0.01
+    assert path == [pytest.approx(expected)]
+
+
+def test_project_fcf_terminal_capex_not_below_da():
+    # Final year: capex 1% of revenue but D&A 5% -> capex set to D&A
+    path = project_fcf(100, [0.0], 0.0, 0.0, 0.05, 0.01, 0.0, 0.0)
+    assert path == [pytest.approx(0.0)]  # NOPAT 0 + D&A 5 - capex 5 = 0
+
+
+def test_dcf_from_fcf_matches_perpetuity():
+    v = dcf_from_fcf([100.0], 0.0, 0.10, 0.0, 10, mid_year=False)
+    assert v == pytest.approx(100.0)

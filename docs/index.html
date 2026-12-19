@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intrinsic Value Model</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 900px; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ddd; }
+  th { background: #f5f5f5; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: #666; font-size: 0.9rem; }
+  .notice { background: #fff8e1; border: 1px solid #f0d56b; padding: 0.6rem 0.8rem; border-radius: 4px; }
+  .note { margin: 0.3rem 0; }
+  a { color: #0645ad; }
+</style>
+</head>
+<body>
+<h1>Intrinsic Value Model</h1>
+<p class="notice"><strong>Not investment advice.</strong> Values are estimates from stated assumptions and may be wrong.</p>
+<p>Ticker: <input id="ticker" placeholder="AAPL" maxlength="10"> <button id="go">Show report</button></p>
+<div id="output"></div>
+<h2>All reports</h2>
+<div id="list" class="muted">Loading…</div>
+
+<script>
+const fmt = (v, d = 2) => (v === null || v === undefined) ? "n/a" : Number(v).toFixed(d);
+const pct = (v) => (v === null || v === undefined) ? "n/a" : (Number(v) * 100).toFixed(1) + "%";
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+
+async function loadIndex() {
+  const list = document.getElementById("list");
+  try {
+    const idx = await (await fetch("data/index.json", { cache: "no-store" })).json();
+    list.textContent = "";
+    const tbl = el("table");
+    const head = el("tr");
+    ["Ticker", "Stage", "Price", "Composite", "As of"].forEach(h => head.appendChild(el("th", h)));
+    tbl.appendChild(head);
+    Object.entries(idx).forEach(([t, r]) => {
+      const row = el("tr");
+      const link = el("a", t); link.href = "?t=" + encodeURIComponent(t);
+      const c0 = el("td"); c0.appendChild(link); row.appendChild(c0);
+      row.appendChild(el("td", r.stage));
+      row.appendChild(el("td", fmt(r.price), "num"));
+      row.appendChild(el("td", fmt(r.composite), "num"));
+      row.appendChild(el("td", r.as_of));
+      tbl.appendChild(row);
+    });
+    list.appendChild(tbl);
+  } catch (e) {
+    list.textContent = "No reports yet.";
+  }
+}
+
+function renderModels(r) {
+  const wrap = el("div");
+  wrap.appendChild(el("h2", `${r.ticker} — ${r.stage.replace(/_/g, " ")}`));
+  wrap.appendChild(el("p", `Price ${fmt(r.price.value)} (${r.price.date}). Composite ${fmt(r.composite.value)}, margin of safety ${pct(r.composite.margin_of_safety)}.`));
+  const t = el("table");
+  const h = el("tr"); ["Model", "Value per share", "Weight", "Note"].forEach(x => h.appendChild(el("th", x))); t.appendChild(h);
+  Object.entries(r.models).forEach(([k, m]) => {
+    const row = el("tr");
+    row.appendChild(el("td", k.replace(/_/g, " ")));
+    row.appendChild(el("td", m.value === null ? "n/a" : fmt(m.value), "num"));
+    row.appendChild(el("td", r.composite.weights_used[k] !== undefined ? pct(r.composite.weights_used[k]) : "—", "num"));
+    row.appendChild(el("td", m.excluded_reason || ""));
+    t.appendChild(row);
+  });
+  wrap.appendChild(t);
+  wrap.appendChild(el("h3", "Discount rate"));
+  const d = r.discount_rate;
+  wrap.appendChild(el("p", `Cost of equity ${pct(d.cost_of_equity)}, WACC used ${pct(d.discount_rate_used)}. Risk-free ${pct(d.risk_free)}, Blume beta ${fmt(d.blume_beta)} (${d.beta_observations} trading days), ERP ${pct(d.erp)}.`));
+  wrap.appendChild(el("h3", "Notes"));
+  r.notes.forEach(n => wrap.appendChild(el("p", n, "note")));
+  wrap.appendChild(el("p", `Sources: SEC EDGAR (filings), Tiingo (prices and beta vs SPY), Alpha Vantage (latest quote), FRED (DGS10, AAA). Generated ${r.as_of}.`, "muted"));
+  return wrap;
+}
+
+async function showTicker(t) {
+  const out = document.getElementById("output");
+  out.textContent = "";
+  try {
+    const r = await (await fetch(`data/${encodeURIComponent(t.toUpperCase())}.json`, { cache: "no-store" })).json();
+    out.appendChild(renderModels(r));
+  } catch (e) {
+    out.appendChild(el("p", `No report for ${t} yet. Run the "Build report" workflow for it in GitHub Actions.`));
+  }
+}
+
+document.getElementById("go").addEventListener("click", () => {
+  const t = document.getElementById("ticker").value.trim();
+  if (t) showTicker(t);
+});
+const q = new URLSearchParams(location.search).get("t");
+if (q) { document.getElementById("ticker").value = q; showTicker(q); }
+loadIndex();
+</script>
+</body>
+</html>

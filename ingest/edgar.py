@@ -30,6 +30,14 @@ TAGS = {
     "cash": ["CashAndCashEquivalentsAtCarryingValue"],
     "debt_long_term": ["LongTermDebtNoncurrent", "LongTermDebt"],
     "shares_diluted": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+    "da": ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet",
+           "Depreciation"],
+    "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
+    "tax_expense": ["IncomeTaxExpenseBenefit"],
+    "pretax_income": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+                      "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
+    "current_assets": ["AssetsCurrent"],
+    "current_liabilities": ["LiabilitiesCurrent"],
 }
 
 _last_call = 0.0

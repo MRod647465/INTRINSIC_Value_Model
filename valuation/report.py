@@ -16,9 +16,11 @@ from pathlib import Path
 from valuation.models import (
     blume_beta,
     cost_of_equity,
+    dcf_from_fcf,
     dcf_per_share,
     graham_number,
     graham_revised,
+    project_fcf,
     residual_income_per_share,
     wacc,
 )
@@ -29,6 +31,31 @@ MAX_STAGE1_GROWTH = 0.12
 FADE_YEARS = 10
 DEFAULT_TAX = 0.21
 CREDIT_SPREAD = 0.015
+
+
+STAGE_WEIGHTS = {
+    # Defaults from the agreed spec. Models not applicable are dropped and weights renormalized.
+    "high_growth": {"dcf": 0.45, "graham_number": 0.05, "graham_revised": 0.15, "residual_income": 0.05},
+    "mature": {"dcf": 0.40, "graham_number": 0.15, "graham_revised": 0.20, "residual_income": 0.10},
+    "declining": {"dcf": 0.25, "graham_number": 0.20, "graham_revised": 0.20, "residual_income": 0.15},
+    "early_or_unprofitable": {"dcf": 0.50, "residual_income": 0.25},
+    "unknown": {"dcf": 0.25, "graham_number": 0.25, "graham_revised": 0.25, "residual_income": 0.25},
+}
+
+
+def classify_stage(rev: dict[int, float], ni: dict[int, float]) -> str:
+    """Stage from the company's own history: loss-making, growth rate, or decline."""
+    recent_ni = [ni[y] for y in sorted(ni)[-3:]]
+    if recent_ni and sum(recent_ni) <= 0:
+        return "early_or_unprofitable"
+    g = _cagr(rev) if rev else None
+    if g is None:
+        return "unknown"
+    if g < 0:
+        return "declining"
+    if g > 0.15:
+        return "high_growth"
+    return "mature"
 
 
 def _last(series: dict[int, float], n: int = 1) -> list[float]:
@@ -98,32 +125,72 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         disc = cost_eq
         notes.append("No debt reported; WACC equals cost of equity.")
 
-    # --- DCF ---
+    # --- DCF (bottom-up, with a margin-based fallback) ---
     dcf_val = None
-    fcf_series = {y: cfo[y] - capex.get(y, 0.0) for y in cfo if y in capex or capex == {}}
-    if not fcf_series or latest_rev is None or not rev:
-        excluded["dcf"] = "Missing revenue or cash flow data."
+    dcf_method = None
+    g_hist = _cagr(rev) if rev else None
+    g0 = min(max(g_hist or 0.0, 0.0), MAX_STAGE1_GROWTH)
+    path = _growth_path(g0)
+
+    def ratio(num: dict[int, float], den: dict[int, float], lo=None, hi=None) -> float | None:
+        vals = [num[y] / den[y] for y in sorted(num)[-3:] if y in den and den[y] > 0]
+        if not vals:
+            return None
+        avg = sum(vals) / len(vals)
+        if lo is not None:
+            avg = max(avg, lo)
+        if hi is not None:
+            avg = min(avg, hi)
+        return avg
+
+    if not rev or latest_rev is None:
+        excluded["dcf"] = "Missing revenue data."
     else:
-        recent_years = sorted(fcf_series)[-3:]
-        margins = [fcf_series[y] / rev[y] for y in recent_years if y in rev and rev[y] > 0]
-        if len(margins) < 1:
-            excluded["dcf"] = "Cannot compute FCF margin."
+        op_margin = ratio(metrics.get("operating_income", {}), rev)
+        tax_rate = ratio(metrics.get("tax_expense", {}), metrics.get("pretax_income", {}), 0.0, 0.35)
+        if tax_rate is None:
+            tax_rate = DEFAULT_TAX
+            notes.append("Tax rate not reported; default 21% used.")
+        da_pct = ratio(metrics.get("da", {}), rev)
+        capex_pct = ratio(capex, rev)
+        sbc_pct = ratio(metrics.get("sbc", {}), rev) or 0.0
+        ca = metrics.get("current_assets", {})
+        cl = metrics.get("current_liabilities", {})
+        nwc_pct = None
+        if ca and cl:
+            nwc_series = {y: ca[y] - cl[y] - cash.get(y, 0.0) for y in ca if y in cl}
+            nwc_pct = ratio(nwc_series, rev)
+        if nwc_pct is None:
+            nwc_pct = 0.0
+            notes.append("Working capital not reported; treated as zero change.")
+
+        if op_margin is not None and da_pct is not None and capex_pct is not None and op_margin > 0:
+            fcf_path = project_fcf(latest_rev, path, op_margin, tax_rate, da_pct, capex_pct,
+                                   nwc_pct, sbc_pct)
+            dcf_val = dcf_from_fcf(fcf_path, TERMINAL_GROWTH, disc, net_debt, shares)
+            dcf_method = "bottom-up"
+            notes.append(
+                f"DCF (bottom-up): operating margin {op_margin:.1%}, tax {tax_rate:.1%}, "
+                f"D&A {da_pct:.1%} of revenue, capex {capex_pct:.1%}, SBC {sbc_pct:.1%}, "
+                f"working capital {nwc_pct:.1%}. Revenue growth fades from {g0:.1%} to "
+                f"{TERMINAL_GROWTH:.1%}."
+            )
+            if dcf_val is None:
+                excluded["dcf"] = "Discount rate does not exceed terminal growth."
         else:
-            margin = sum(margins) / len(margins)
-            if margin <= 0:
-                excluded["dcf"] = "Average FCF margin is not positive."
+            # Fallback: free cash flow margin, held constant.
+            fcf_series = {y: cfo[y] - capex.get(y, 0.0) for y in cfo if y in capex or capex == {}}
+            fcf_margin = ratio(fcf_series, rev)
+            if fcf_margin is None or fcf_margin <= 0:
+                excluded["dcf"] = "Missing inputs for bottom-up DCF and FCF margin is not positive."
             else:
-                g_hist = _cagr(rev)
-                g0 = min(max(g_hist or 0.0, 0.0), MAX_STAGE1_GROWTH)
-                path = _growth_path(g0)
-                base = margin * latest_rev
-                dcf_val = dcf_per_share(base, path, TERMINAL_GROWTH, disc, net_debt, shares,
-                                        mid_year=True)
+                base = fcf_margin * latest_rev
+                dcf_val = dcf_per_share(base, path, TERMINAL_GROWTH, disc, net_debt, shares)
+                dcf_method = "fcf-margin fallback"
+                notes.append("DCF used the fallback method: operating inputs were missing, "
+                             f"so FCF margin {fcf_margin:.1%} was held constant.")
                 if dcf_val is None:
                     excluded["dcf"] = "Discount rate does not exceed terminal growth."
-                notes.append(f"DCF: FCF margin {margin:.1%} from last {len(margins)} years; "
-                             f"stage 1 revenue growth starts at {g0:.1%}, fading to "
-                             f"{TERMINAL_GROWTH:.1%}.")
 
     # --- Graham Number ---
     bvps = equity / shares if equity is not None else None
@@ -169,10 +236,19 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
         "residual_income": ri,
     }
     applicable = {k: v for k, v in values.items() if v is not None}
-    composite = statistics.median(applicable.values()) if applicable else None
+    stage = classify_stage(rev, ni)
+    weights = STAGE_WEIGHTS[stage]
+    used = {k: weights[k] for k in applicable if k in weights}
+    total = sum(used.values())
+    if applicable and total > 0:
+        composite = sum(applicable[k] * w for k, w in used.items()) / total
+        weights_used = {k: w / total for k, w in used.items()}
+    else:
+        composite = None
+        weights_used = {}
     margin_of_safety = (composite / price - 1) if composite else None
 
-    if raw_beta is None or beta_obs < 750:
+    if beta_obs < 750:
         notes.append(f"Beta uses only {beta_obs} overlapping trading days (under 3 years).")
 
     return {
@@ -191,8 +267,11 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
             "tags_used": {k: v for k, v in tags.items()},
         },
         "models": {k: {"value": v, "excluded_reason": excluded.get(k)} for k, v in values.items()},
-        "composite": {"median_value": composite, "margin_of_safety": margin_of_safety,
-                      "method": "Median of applicable models (stage weights come in a later version)"},
+        "dcf_method": dcf_method,
+        "stage": stage,
+        "composite": {"value": composite, "margin_of_safety": margin_of_safety,
+                      "weights_used": weights_used,
+                      "method": "Stage-weighted average of applicable models; weights renormalized"},
         "notes": notes,
     }
 
@@ -229,9 +308,17 @@ def main(ticker: str) -> None:
     report = build_report(ticker, metrics, tags, price, price_date, raw_beta, n,
                           rf_pct, aaa_pct,
                           as_of=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
-    out = Path("data") / f"{ticker.upper()}.json"
-    out.parent.mkdir(exist_ok=True)
+    out_dir = Path("docs/data")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{ticker.upper()}.json"
     out.write_text(json.dumps(report, indent=2))
+    index_path = out_dir / "index.json"
+    index = json.loads(index_path.read_text()) if index_path.exists() else {}
+    index[ticker.upper()] = {
+        "as_of": report["as_of"], "price": report["price"]["value"],
+        "composite": report["composite"]["value"], "stage": report["stage"],
+    }
+    index_path.write_text(json.dumps(dict(sorted(index.items())), indent=2))
     print(f"Wrote {out}")
 
 

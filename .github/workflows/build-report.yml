@@ -32,6 +32,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add data/
+          git add docs/
           git commit -m "Report for ${{ inputs.ticker }}" || echo "Nothing to commit"
           git push
