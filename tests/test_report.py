@@ -1,0 +1,73 @@
+import math
+
+from valuation.report import build_report
+
+# Invented numbers for testing the logic only. Not real company data.
+YEARS = [2019, 2020, 2021, 2022, 2023]
+
+
+def _series(vals):
+    return dict(zip(YEARS, vals))
+
+
+def _metrics(**over):
+    m = {
+        "revenue": _series([100, 110, 121, 133, 146]),
+        "cfo": _series([20, 22, 24, 26, 28]),
+        "capex": _series([5, 5, 5, 5, 5]),
+        "net_income": _series([10, 11, 12, 13, 14]),
+        "eps_diluted": _series([1.0, 1.1, 1.2, 1.3, 1.4]),
+        "equity": _series([100, 110, 120, 130, 140]),
+        "cash": _series([30] * 5),
+        "debt_long_term": _series([40] * 5),
+        "shares_diluted": _series([10] * 5),
+    }
+    m.update(over)
+    return m
+
+
+def _run(metrics, **kw):
+    args = dict(ticker="TEST", metrics=metrics, tags={}, price=20.0, price_date="2023-12-29",
+                raw_beta=1.0, beta_obs=800, rf_pct=4.0, aaa_pct=5.0, as_of="test")
+    args.update(kw)
+    return build_report(**args)
+
+
+def test_all_models_run_on_healthy_company():
+    r = _run(_metrics())
+    for name in ["dcf", "graham_number", "graham_revised", "residual_income"]:
+        assert r["models"][name]["value"] is not None, name
+    assert r["composite"]["median_value"] is not None
+
+
+def test_graham_number_matches_formula():
+    r = _run(_metrics())
+    # EPS 1.4, BVPS = 140/10 = 14
+    assert r["models"]["graham_number"]["value"] == math.sqrt(22.5 * 1.4 * 14)
+
+
+def test_negative_eps_excludes_graham_models_with_reason():
+    m = _metrics(eps_diluted=_series([-1, -1, -1, -1, -1]))
+    r = _run(m)
+    assert r["models"]["graham_number"]["value"] is None
+    assert r["models"]["graham_number"]["excluded_reason"]
+    assert r["models"]["graham_revised"]["excluded_reason"]
+
+
+def test_negative_fcf_excludes_dcf():
+    m = _metrics(cfo=_series([1, 1, 1, 1, 1]), capex=_series([50] * 5))
+    r = _run(m)
+    assert r["models"]["dcf"]["value"] is None
+    assert "cash flow" in r["models"]["dcf"]["excluded_reason"].lower() or \
+           "margin" in r["models"]["dcf"]["excluded_reason"].lower()
+
+
+def test_debt_free_uses_cost_of_equity():
+    m = _metrics(debt_long_term=_series([0] * 5))
+    r = _run(m)
+    assert r["discount_rate"]["discount_rate_used"] == r["discount_rate"]["cost_of_equity"]
+
+
+def test_short_beta_history_is_noted():
+    r = _run(_metrics(), beta_obs=400)
+    assert any("3 years" in n for n in r["notes"])

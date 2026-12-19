@@ -7,16 +7,30 @@ on:
         description: "Ticker symbol, e.g. AAPL"
         required: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
       ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      SEC_USER_AGENT: "IntrinsicValueModel research github-actions (MRod647465)"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: echo "Report pipeline not implemented yet for ${{ inputs.ticker }}"
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Build report for ticker
+        run: python -m valuation.report "${{ inputs.ticker }}"
+      - name: Commit report
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/
+          git commit -m "Report for ${{ inputs.ticker }}" || echo "Nothing to commit"
+          git push
