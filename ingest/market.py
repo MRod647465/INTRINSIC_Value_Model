@@ -26,28 +26,33 @@ def _fred_key() -> str:
     return key
 
 
-STOOQ_URL = "https://stooq.com/q/d/l/"
+TIINGO_URL = "https://api.tiingo.com/tiingo/daily/{symbol}/prices"
+
+
+def _tiingo_key() -> str:
+    key = os.environ.get("TIINGO_API_KEY")
+    if not key:
+        raise RuntimeError("TIINGO_API_KEY is not set")
+    return key
 
 
 def daily_adjusted_closes(symbol: str) -> dict[str, float]:
-    """Return {YYYY-MM-DD: close} for full daily history from Stooq (free, no key).
-
-    Stooq symbols are lowercase with a market suffix, e.g. aapl.us for US stocks.
-    """
-    resp = requests.get(STOOQ_URL, params={"s": f"{symbol.lower()}.us", "i": "d"},
-                        timeout=60)
+    """Return {YYYY-MM-DD: split- and dividend-adjusted close} from Tiingo's daily history."""
+    resp = requests.get(
+        TIINGO_URL.format(symbol=symbol.lower()),
+        params={"startDate": "1990-01-01", "resampleFreq": "daily"},
+        headers={"Authorization": f"Token {_tiingo_key()}"},
+        timeout=60,
+    )
     resp.raise_for_status()
-    lines = resp.text.strip().splitlines()
-    if len(lines) < 2 or not lines[0].lower().startswith("date"):
-        raise RuntimeError(f"No daily history from Stooq for {symbol}")
+    rows = resp.json()
     out: dict[str, float] = {}
-    for line in lines[1:]:
-        parts = line.split(",")
-        if len(parts) < 5 or parts[4] in ("", "N/D"):
+    for row in rows:
+        if row.get("adjClose") is None:
             continue
-        out[parts[0]] = float(parts[4])
+        out[row["date"][:10]] = float(row["adjClose"])
     if not out:
-        raise RuntimeError(f"Stooq returned no usable rows for {symbol}")
+        raise RuntimeError(f"Tiingo returned no price history for {symbol}")
     return out
 
 
