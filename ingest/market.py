@@ -116,3 +116,22 @@ def years_between(start: str, end: str) -> float:
     a = datetime.strptime(start, "%Y-%m-%d")
     b = datetime.strptime(end, "%Y-%m-%d")
     return (b - a).days / 365.25
+
+
+def latest_prices_bulk(symbols: list[str]) -> dict[str, float]:
+    """Latest price for many tickers in one Tiingo request (keeps peer lookups within rate limits)."""
+    if not symbols:
+        return {}
+    resp = requests.get(
+        "https://api.tiingo.com/tiingo/daily/prices",
+        params={"tickers": ",".join(s.lower() for s in symbols)},
+        headers={"Authorization": f"Token {_tiingo_key()}"},
+        timeout=60,
+    )
+    resp.raise_for_status()
+    out: dict[str, float] = {}
+    for row in resp.json():
+        px = row.get("adjClose") if row.get("adjClose") is not None else row.get("close")
+        if px is not None:
+            out[row["ticker"].upper()] = float(px)
+    return out

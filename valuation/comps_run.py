@@ -37,6 +37,13 @@ def run(ticker: str, sic: int | None, target_metrics: dict, price: float, shares
     if not pool:
         return {"status": "not available", "reason": f"No other companies share SIC {sic}."}
 
+    from ingest import market as mk
+    try:
+        prices = mk.latest_prices_bulk([sym for sym, _ in pool])
+        price_error = None
+    except Exception as exc:
+        prices, price_error = {}, f"{type(exc).__name__}: {str(exc)[:80]}"
+
     peers, skipped = [], 0
     skip_reasons: dict[str, int] = {}
 
@@ -52,8 +59,10 @@ def run(ticker: str, sic: int | None, target_metrics: dict, price: float, shares
                          "equity", "cash", "debt_long_term", "shares_diluted"):
                 unit = "shares" if name == "shares_diluted" else ("USD/shares" if name == "eps_diluted" else "USD")
                 metrics[name] = edgar.extract_metric(facts, name, unit)[0]
-            closes = market.daily_adjusted_closes(sym)
-            px = closes[max(closes)]
+            px = prices.get(sym)
+            if px is None:
+                skip("no price from bulk request" + (f" ({price_error})" if price_error else ""))
+                continue
             sh = metrics["shares_diluted"][max(metrics["shares_diluted"])] if metrics["shares_diluted"] else None
             if not sh or px <= 0:
                 skip("no shares or price")
