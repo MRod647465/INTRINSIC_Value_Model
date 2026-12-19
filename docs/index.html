@@ -38,6 +38,9 @@
   .list-page table tr:hover td { background:#fafbfd; }
   .list-page a { color:var(--accent); text-decoration:none; }
   .empty { color:var(--muted); padding:2rem 0; }
+  .hist { display:flex; align-items:flex-end; gap:3px; height:160px; border-bottom:1px solid var(--line); margin-top:0.5rem; }
+  .hist .bar { flex:1; background:var(--accent); opacity:0.75; min-height:1px; }
+  .axis { display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-top:0.25rem; }
 </style>
 </head>
 <body>
@@ -97,7 +100,7 @@ async function showHome() {
 }
 
 /* ---------- Company page ---------- */
-const TABS = ["Overview", "Valuation", "Horizons", "Ratios", "Risk", "Methodology"];
+const TABS = ["Overview", "Valuation", "Horizons", "Sensitivity", "Monte Carlo", "Ratios", "Risk", "Methodology"];
 
 function kv(label, value, extraCls) {
   const s = el("div", undefined, "stat");
@@ -245,7 +248,68 @@ function panelMethodology(r) {
   return wrap;
 }
 
+function panelSensitivity(r) {
+  const wrap = el("div");
+  if (!r.sensitivity) { wrap.appendChild(el("p", "Sensitivity tables need the bottom-up DCF, which this company does not have.", "empty")); return wrap; }
+  Object.values(r.sensitivity).forEach(t => {
+    wrap.appendChild(el("h3", t.title));
+    const tbl = el("table");
+    const head = el("tr");
+    head.appendChild(el("th", t.row_label + " by " + t.col_label.toLowerCase()));
+    t.cols.forEach(c => head.appendChild(el("th", c, "num")));
+    tbl.appendChild(head);
+    t.rows.forEach((rl, i) => {
+      const tr = el("tr");
+      tr.appendChild(el("td", rl));
+      t.cells[i].forEach(v => {
+        const td = el("td", v === null ? "n/a" : usd(v), "num");
+        if (v !== null && r.price && v >= r.price.value) td.className += " pos";
+        tr.appendChild(td);
+      });
+      tbl.appendChild(tr);
+    });
+    wrap.appendChild(tbl);
+  });
+  wrap.appendChild(el("p", "Green values are at or above the current price.", "muted"));
+  return wrap;
+}
+
+function panelMonteCarlo(r) {
+  const wrap = el("div");
+  const mc = r.monte_carlo;
+  if (!mc) { wrap.appendChild(el("p", "Monte Carlo needs the bottom-up DCF, which this company does not have.", "empty")); return wrap; }
+  wrap.appendChild(el("p", mc.runs.toLocaleString() + " simulated runs (seed " + mc.seed + "). The spread shows how much the answer depends on the assumptions, not the chance the stock is mispriced.", "muted"));
+  const rows = [["current", "Current"], ["1y", "1 year"], ["3y", "3 years"], ["5y", "5 years"]].map(([k, label]) => {
+    const s = mc.summary[k];
+    return [label, usd(s.median), usd(s.p5), usd(s.p95), pct(s.prob_above_price)];
+  });
+  wrap.appendChild(table(["Horizon", "Median", "5th percentile", "95th percentile", "Share of runs above price"], rows, 1));
+  if (mc.histogram) {
+    wrap.appendChild(el("h3", "Distribution of current value (1st to 99th percentile)"));
+    const h = mc.histogram;
+    const max = Math.max(...h.counts, 1);
+    const chart = el("div", undefined, "hist");
+    h.counts.forEach((c, i) => {
+      const bar = el("div", undefined, "bar");
+      bar.style.height = (c / max * 100).toFixed(1) + "%";
+      bar.title = "$" + (h.start + i * h.width).toFixed(0) + " to $" + (h.start + (i + 1) * h.width).toFixed(0) + ": " + c + " runs";
+      chart.appendChild(bar);
+    });
+    wrap.appendChild(chart);
+    const axis = el("div", undefined, "axis");
+    axis.appendChild(el("span", "$" + h.start.toFixed(0)));
+    axis.appendChild(el("span", "Price $" + h.price.toFixed(0)));
+    axis.appendChild(el("span", "$" + (h.start + h.width * h.counts.length).toFixed(0)));
+    wrap.appendChild(axis);
+  }
+  const a = mc.assumptions || {};
+  wrap.appendChild(el("h3", "Random inputs"));
+  Object.entries(a).forEach(([k, v]) => wrap.appendChild(el("p", k.replace(/_/g, " ") + ": " + v, "note")));
+  return wrap;
+}
+
 const PANELS = { Overview: panelOverview, Valuation: panelValuation, Horizons: panelHorizons,
+                 Sensitivity: panelSensitivity, "Monte Carlo": panelMonteCarlo,
                  Ratios: panelRatios, Risk: panelRisk, Methodology: panelMethodology };
 
 async function showTicker(t) {

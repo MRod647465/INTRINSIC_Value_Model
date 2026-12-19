@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from valuation import risk as rk
+from valuation import sensitivity as sn
 from valuation.models import (
     dcf_terminal_share,
     blume_beta,
@@ -142,6 +143,7 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
     dcf_val = None
     dcf_method = None
     fcf_path_saved = None
+    sens_params = None
     g_hist = _cagr(rev) if rev else None
     g0 = min(max(g_hist or 0.0, 0.0), MAX_STAGE1_GROWTH)
     path = _growth_path(g0)
@@ -194,6 +196,12 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
                                    nwc_pct, sbc_pct)
             dcf_val = dcf_from_fcf(fcf_path, TERMINAL_GROWTH, disc, net_debt, shares)
             fcf_path_saved = fcf_path
+            sens_params = {
+                "revenue0": latest_rev, "op_margin": op_margin, "tax_rate": tax_rate,
+                "da_pct": da_pct, "capex_pct": capex_pct, "nwc_pct": nwc_pct, "sbc_pct": sbc_pct,
+                "net_debt": net_debt, "shares": shares, "price": price, "g0": g0,
+                "disc": disc, "tg": TERMINAL_GROWTH, "_base_path": fcf_path,
+            }
             tv_share = dcf_terminal_share(fcf_path, TERMINAL_GROWTH, disc)
             dcf_method = "bottom-up"
             if tv_share is not None and tv_share > 0.75:
@@ -381,6 +389,18 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
                 "var_95_one_day": var95,
             }
 
+    sensitivity_out = None
+    monte_carlo_out = None
+    if sens_params is not None:
+        sensitivity_out = sn.sensitivity_tables(sens_params)
+        monte_carlo_out = sn.monte_carlo(sens_params, n=10000, seed=42)
+        monte_carlo_out["assumptions"] = {
+            "stage1_growth": "normal, centered on the base growth, standard deviation 3 points",
+            "terminal_growth": "triangular, 1.5% to 3.5%, mode 2.5%",
+            "discount_rate": "normal, centered on the base rate, standard deviation 1 point",
+            "operating_margin": "normal, centered on the base margin, standard deviation 2 points",
+        }
+
     if beta_obs < 750:
         notes.append(f"Beta uses only {beta_obs} overlapping trading days (under 3 years).")
 
@@ -397,6 +417,8 @@ def build_report(ticker: str, metrics: dict[str, dict[int, float]], tags: dict[s
     return {
         "disclaimer": "Not investment advice. Values are estimates from stated assumptions and may be wrong.",
         "horizons": horizons,
+        "sensitivity": sensitivity_out,
+        "monte_carlo": monte_carlo_out,
         "ratios": ratios,
         "risk": risk_out,
         "methodology": methodology,
