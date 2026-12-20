@@ -405,7 +405,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "KO",
-  "as_of": "2026-12-20 01:44 UTC",
+  "as_of": "2026-12-20 09:01 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
