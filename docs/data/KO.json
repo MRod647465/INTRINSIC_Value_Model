@@ -34,9 +34,9 @@
     "status": "not available",
     "reason": "No peers passed the similarity threshold.",
     "candidates_checked": 30,
-    "skipped": 12,
+    "skipped": 11,
     "skip_reasons": {
-      "no shares or price": 8,
+      "no shares or price": 7,
       "no price from bulk request": 1,
       "missing revenue or operating data": 3
     }
@@ -405,7 +405,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "KO",
-  "as_of": "2026-12-20 00:52 UTC",
+  "as_of": "2026-12-20 01:44 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
@@ -653,6 +653,6 @@
   "headlines": {
     "items": [],
     "tone": null,
-    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
+    "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
   }
 }

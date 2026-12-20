@@ -404,7 +404,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "AAPL",
-  "as_of": "2026-12-20 00:51 UTC",
+  "as_of": "2026-12-20 01:44 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
