@@ -15,3 +15,9 @@ def test_tone_counts_positive_and_negative_words():
     assert tone(["Company beats estimates, raises guidance"]) == "positive"
     assert tone(["Shares fall after lawsuit and downgrade"]) == "negative"
     assert tone(["Company announces new office"]) == "neutral"
+
+
+def test_shares_fallback_tags_present():
+    from ingest.edgar import TAGS
+    assert TAGS["shares_diluted"][0] == "WeightedAverageNumberOfDilutedSharesOutstanding"
+    assert len(TAGS["shares_diluted"]) >= 2
