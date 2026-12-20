@@ -1,0 +1,8 @@
+name = "intrinsic-build-relay"
+main = "worker.js"
+compatibility_date = "2024-09-01"
+
+[vars]
+REPO = "MRod647465/INTRINSIC_Value_Model"
+SITE_ORIGIN = "https://mrod647465.github.io"
+WORKFLOW = "build-report.yml"

@@ -55,6 +55,10 @@
   .card-stat .value { font-size:1.02rem; font-weight:600; font-variant-numeric:tabular-nums; }
   .card-foot { color:var(--muted); font-size:0.78rem; margin-top:0.9rem; padding-top:0.6rem; border-top:1px solid var(--line); }
   .hub-link { color:var(--accent); text-decoration:none; font-size:0.9rem; }
+  .build-box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.4rem; text-align:center; }
+  .build-title { margin:0 0 0.4rem; font-size:1.2rem; }
+  .build-btn { margin:0.6rem 0; padding:0.6rem 1.2rem; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:0.95rem; cursor:pointer; }
+  .build-btn:disabled { opacity:0.6; cursor:default; }
 </style>
 </head>
 <body>
@@ -117,6 +121,40 @@ async function showHome() {
   } catch (e) {
     grid.appendChild(el("p", "No reports yet.", "empty"));
   }
+}
+
+/* ---------- On-demand build via the relay ---------- */
+const RELAY_URL = "";   // set to the Cloudflare Worker URL after deploying worker/
+
+function showBuild(main, ticker) {
+  const box = el("div", undefined, "build-box");
+  box.appendChild(el("h2", "No report for " + ticker + " yet", "build-title"));
+  box.appendChild(el("p", "Build one now. It takes about 1 to 2 minutes, and the page updates when it's ready.", "muted"));
+  const btn = el("button", "Build " + ticker, "build-btn");
+  const status = el("p", "", "muted");
+  btn.onclick = async () => {
+    if (!RELAY_URL) { status.textContent = "Build service isn't connected yet."; return; }
+    btn.disabled = true; status.textContent = "Starting build…";
+    try {
+      const r = await fetch(RELAY_URL + "/build?t=" + encodeURIComponent(ticker), { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok || j.status === "error") { status.textContent = j.error || "Couldn't start the build."; btn.disabled = false; return; }
+      if (j.status === "ready") { location.reload(); return; }
+      status.textContent = "Building " + ticker + "… this page will update when it's ready.";
+      poll(ticker, main);
+    } catch (e) { status.textContent = "Couldn't reach the build service."; btn.disabled = false; }
+  };
+  box.appendChild(btn); box.appendChild(status);
+  main.appendChild(box);
+}
+
+function poll(ticker, main) {
+  let tries = 0;
+  const timer = setInterval(async () => {
+    tries++;
+    try { await getJSON("data/" + encodeURIComponent(ticker) + ".json"); clearInterval(timer); location.reload(); return; } catch (e) {}
+    if (tries >= 20) clearInterval(timer);   // stop after about 10 minutes
+  }, 30000);
 }
 
 /* ---------- Company page ---------- */
@@ -410,7 +448,7 @@ async function showTicker(t) {
   try {
     r = await getJSON("data/" + encodeURIComponent(t.toUpperCase()) + ".json");
   } catch (e) {
-    main.appendChild(el("p", "No report for " + t.toUpperCase() + " yet. Run the Build report workflow for it in GitHub Actions.", "empty"));
+    showBuild(main, t.toUpperCase());
     return;
   }
   const mos = r.composite.margin_of_safety;
