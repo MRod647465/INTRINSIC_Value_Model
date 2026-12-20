@@ -34,7 +34,13 @@
     "status": "not available",
     "reason": "No peers passed the similarity threshold.",
     "candidates_checked": 30,
-    "skipped": 13
+    "skipped": 13,
+    "skip_reasons": {
+      "HTTPError: 404 Client Error: Not Found for url: https://data.sec.gov/api/xbrl/companyfacts/": 1,
+      "no shares or price": 10,
+      "no price from bulk request": 1,
+      "missing revenue or operating data": 1
+    }
   },
   "sensitivity": {
     "dcf_discount_terminal": {
@@ -400,7 +406,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "MSFT",
-  "as_of": "2026-12-19 23:42 UTC",
+  "as_of": "2026-12-20 00:51 UTC",
   "price": {
     "value": 452.15,
     "date": "2026-12-18",
@@ -485,5 +491,164 @@
   "notes": [
     "DCF (bottom-up): operating margin 45.7%, tax 18.4%, D&A 8.1% of revenue, capex 25.3%, SBC 4.1%, working capital 6.3%. Revenue growth fades from 12.0% to 2.5%.",
     "Horizons roll the composite forward at the cost of equity, less dividends at the payout ratio times current EPS. The DCF-implied values hold net debt constant and do not add cash generated in between."
-  ]
+  ],
+  "company": {
+    "name": "MICROSOFT CORP",
+    "sic_description": "Services-Prepackaged Software",
+    "state_of_incorporation": "WA",
+    "fiscal_year_end": "0630",
+    "latest_10k": {
+      "filed": "2026-07-29",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm"
+    }
+  },
+  "events": [
+    {
+      "filed": "2026-12-09",
+      "items": [
+        {
+          "code": "5.07",
+          "label": "Shareholder vote results"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526492053/d189247d8k.htm"
+    },
+    {
+      "filed": "2026-11-05",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526448357/d177209d8k.htm"
+    },
+    {
+      "filed": "2026-11-04",
+      "items": [
+        {
+          "code": "8.01",
+          "label": "Other events"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526447173/d178557d8k.htm"
+    },
+    {
+      "filed": "2026-10-28",
+      "items": [
+        {
+          "code": "8.01",
+          "label": "Other events"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436149/msft-20261028.htm"
+    },
+    {
+      "filed": "2026-10-28",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-20261028.htm"
+    },
+    {
+      "filed": "2026-09-02",
+      "items": [
+        {
+          "code": "7.01",
+          "label": "Regulation FD disclosure"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526380280/d291965d8k.htm"
+    },
+    {
+      "filed": "2026-07-29",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323632/msft-20260729.htm"
+    },
+    {
+      "filed": "2026-06-05",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526258667/d26760d8k.htm"
+    },
+    {
+      "filed": "2026-05-14",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526224155/d125909d8k.htm"
+    },
+    {
+      "filed": "2026-04-29",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191457/msft-20260429.htm"
+    },
+    {
+      "filed": "2026-01-28",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027198/msft-20260128.htm"
+    }
+  ],
+  "headlines": {
+    "items": [],
+    "tone": null,
+    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
+  }
 }

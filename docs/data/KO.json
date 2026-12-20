@@ -34,7 +34,12 @@
     "status": "not available",
     "reason": "No peers passed the similarity threshold.",
     "candidates_checked": 30,
-    "skipped": 29
+    "skipped": 12,
+    "skip_reasons": {
+      "no shares or price": 8,
+      "no price from bulk request": 1,
+      "missing revenue or operating data": 3
+    }
   },
   "sensitivity": {
     "dcf_discount_terminal": {
@@ -400,7 +405,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "KO",
-  "as_of": "2026-12-19 23:42 UTC",
+  "as_of": "2026-12-20 00:52 UTC",
   "price": {
     "value": 93.38,
     "date": "2026-12-18",
@@ -486,5 +491,168 @@
     "Working capital is negative (-12.0% of revenue); held at zero change so growth does not release cash.",
     "DCF (bottom-up): operating margin 24.9%, tax 18.0%, D&A 2.3% of revenue, capex 4.3%, SBC 0.6%, working capital 0.0%. Revenue growth fades from 6.0% to 2.5%.",
     "Horizons roll the composite forward at the cost of equity, less dividends at the payout ratio times current EPS. The DCF-implied values hold net debt constant and do not add cash generated in between."
-  ]
+  ],
+  "company": {
+    "name": "COCA COLA CO",
+    "sic_description": "Beverages",
+    "state_of_incorporation": "DE",
+    "fiscal_year_end": "1231",
+    "latest_10k": {
+      "filed": "2026-02-20",
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm"
+    }
+  },
+  "events": [
+    {
+      "filed": "2026-12-14",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000155278126000573/e26465_ko-8k.htm"
+    },
+    {
+      "filed": "2026-11-23",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000155278126000567/e26458_ko-8k.htm"
+    },
+    {
+      "filed": "2026-10-27",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026067403/ko-20261027.htm"
+    },
+    {
+      "filed": "2026-07-28",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026049922/ko-20260728.htm"
+    },
+    {
+      "filed": "2026-07-16",
+      "items": [
+        {
+          "code": "8.01",
+          "label": "Other events"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026048466/ko-20260716.htm"
+    },
+    {
+      "filed": "2026-06-25",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000155278126000366/e26287_ko-8k.htm"
+    },
+    {
+      "filed": "2026-05-01",
+      "items": [
+        {
+          "code": "5.07",
+          "label": "Shareholder vote results"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026029230/ko-20260429.htm"
+    },
+    {
+      "filed": "2026-04-28",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026027723/ko-20260428.htm"
+    },
+    {
+      "filed": "2026-02-20",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026010052/ko-20260219.htm"
+    },
+    {
+      "filed": "2026-02-10",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026006642/ko-20260210.htm"
+    },
+    {
+      "filed": "2026-01-14",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000155278126000017/e26024_ko-8k.htm"
+    }
+  ],
+  "headlines": {
+    "items": [],
+    "tone": null,
+    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
+  }
 }

@@ -34,7 +34,11 @@
     "status": "not available",
     "reason": "No peers passed the similarity threshold.",
     "candidates_checked": 9,
-    "skipped": 3
+    "skipped": 3,
+    "skip_reasons": {
+      "no price from bulk request": 1,
+      "no shares or price": 2
+    }
   },
   "sensitivity": {
     "dcf_discount_terminal": {
@@ -400,7 +404,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "AAPL",
-  "as_of": "2026-12-19 23:42 UTC",
+  "as_of": "2026-12-20 00:51 UTC",
   "price": {
     "value": 337.76,
     "date": "2026-12-18",
@@ -486,5 +490,126 @@
     "Working capital is negative (-11.1% of revenue); held at zero change so growth does not release cash.",
     "DCF (bottom-up): operating margin 32.2%, tax 18.9%, D&A 2.8% of revenue, capex 2.5%, SBC 3.0%, working capital 0.0%. Revenue growth fades from 12.0% to 2.5%.",
     "Horizons roll the composite forward at the cost of equity, less dividends at the payout ratio times current EPS. The DCF-implied values hold net debt constant and do not add cash generated in between."
-  ]
+  ],
+  "company": {
+    "name": "Apple Inc.",
+    "sic_description": "Electronic Computers",
+    "state_of_incorporation": "CA",
+    "fiscal_year_end": "0925",
+    "latest_10k": {
+      "filed": "2026-11-03",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm"
+    }
+  },
+  "events": [
+    {
+      "filed": "2026-11-09",
+      "items": [
+        {
+          "code": "8.01",
+          "label": "Other events"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126042798/ef20085077_8k.htm"
+    },
+    {
+      "filed": "2026-11-02",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm"
+    },
+    {
+      "filed": "2026-07-30",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000018/aapl-20260730.htm"
+    },
+    {
+      "filed": "2026-04-30",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000011/aapl-20260430.htm"
+    },
+    {
+      "filed": "2026-04-20",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126015711/ef20071035_8k.htm"
+    },
+    {
+      "filed": "2026-02-24",
+      "items": [
+        {
+          "code": "5.07",
+          "label": "Shareholder vote results"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126006577/ef20060722_8k.htm"
+    },
+    {
+      "filed": "2026-01-29",
+      "items": [
+        {
+          "code": "2.02",
+          "label": "Results of operations (earnings)"
+        },
+        {
+          "code": "9.01",
+          "label": "Financial statements and exhibits"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000005/aapl-20260129.htm"
+    },
+    {
+      "filed": "2026-01-02",
+      "items": [
+        {
+          "code": "5.02",
+          "label": "Officer or director change"
+        }
+      ],
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126000199/ef20060722_8k.htm"
+    }
+  ],
+  "headlines": {
+    "items": [],
+    "tone": null,
+    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
+  }
 }
