@@ -406,7 +406,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "MSFT",
-  "as_of": "2026-12-20 09:01 UTC",
+  "as_of": "2026-12-21 10:08 UTC",
   "price": {
     "value": 452.15,
     "date": "2026-12-18",
@@ -647,57 +647,8 @@
     }
   ],
   "headlines": {
-    "items": [
-      {
-        "title": "My Ranking of the  Magnificent Seven  Stocks for 2027 : Here Where Nvidia Stands . ",
-        "source": "fool.com",
-        "date": "20261217",
-        "url": "https://www.fool.com/investing/2026/12/17/my-ranking-of-the-magnificent-seven-stocks-for-2027-here-s-where-nvidia-stands/"
-      },
-      {
-        "title": "Microsoft Was the One Stock Retirees Never Worried About . It Just Fell 23 % in Six Weeks",
-        "source": "aol.com",
-        "date": "20261216",
-        "url": "https://www.aol.com/articles/microsoft-one-stock-retirees-never-203748000.html"
-      },
-      {
-        "title": "Stock Market Midday , Dec . 14 : Markets Edge Higher as Tech Steadies , Oracle Gains Ahead of Earnings",
-        "source": "fool.com",
-        "date": "20261214",
-        "url": "https://www.fool.com/coverage/stock-market-today/2026/12/14/stock-market-midday-dec-14-markets-edge-higher-as-tech-steadies-oracle-gains-ahead-of-earnings/"
-      },
-      {
-        "title": "Why Im Buying Oracle While Others Sell",
-        "source": "fool.com",
-        "date": "20261214",
-        "url": "https://www.fool.com/investing/2026/12/14/why-i-m-buying-oracle-while-others-sell/"
-      },
-      {
-        "title": "Here Are My Top ETFs to Buy in 2027 and Hold for Decades",
-        "source": "aol.com",
-        "date": "20261209",
-        "url": "https://www.aol.com/articles/top-etfs-buy-2027-hold-224301000.html"
-      },
-      {
-        "title": "3 Dividend - Paying Tech Stocks to Buy in 2027 and Hold for the Next Decade",
-        "source": "aol.com",
-        "date": "20261208",
-        "url": "https://www.aol.com/articles/3-dividend-paying-tech-stocks-165101000.html"
-      },
-      {
-        "title": "Microsoft stock is getting crushed . OpenAI slowdown may be to blame",
-        "source": "aol.com",
-        "date": "20261207",
-        "url": "https://www.aol.com/articles/microsoft-stock-getting-crushed-openais-105251000.html"
-      },
-      {
-        "title": "1 Reliable Growth ETF Id Own Even if the Market Crashed Tomorrow",
-        "source": "aol.com",
-        "date": "20261207",
-        "url": "https://www.aol.com/articles/1-reliable-growth-etf-id-111502000.html"
-      }
-    ],
-    "tone": "positive",
-    "error": null
+    "items": [],
+    "tone": null,
+    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
   }
 }
