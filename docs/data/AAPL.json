@@ -404,7 +404,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "AAPL",
-  "as_of": "2026-12-27 09:51 UTC",
+  "as_of": "2026-12-28 10:53 UTC",
   "price": {
     "value": 345.67,
     "date": "2026-12-24",
@@ -608,8 +608,57 @@
     }
   ],
   "headlines": {
-    "items": [],
-    "tone": null,
-    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
+    "items": [
+      {
+        "title": "3 Stocks Id Be Comfortable Holding Forever , Starting With Berkshire Hathaway",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/27/3-stocks-i-d-be-comfortable-holding-forever-starting-with-berkshire-hathaway/?source=iedfolrf0000001"
+      },
+      {
+        "title": "2 ETFs Im Buying in 2027 and Holding Forever",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/27/2-etfs-i-m-buying-in-2027-and-holding-forever/?source=iedfolrf0000001"
+      },
+      {
+        "title": "  This keeps me awake at night : Could rogue AI agents empty my bank account and life savings ? ",
+        "source": "morningstar.com",
+        "date": "20261227",
+        "url": "https://www.morningstar.com/news/marketwatch/2026122714/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings"
+      },
+      {
+        "title": "The Best  Magnificent Seven  Stocks to Buy With $1 , 000 Right Now",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/27/the-best-magnificent-seven-stocks-to-buy-with-1000-right-now/?source=iedfolrf0000001"
+      },
+      {
+        "title": "Where Will Micron Stock Be in 5 Years ? | The Motley Fool",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/27/where-will-micron-stock-be-in-5-years/?source=iedfolrf0000001"
+      },
+      {
+        "title": "Trump index - style stocks won as his namesake brand lost $3 billion : Chart of the Day",
+        "source": "aol.com",
+        "date": "20261227",
+        "url": "https://www.aol.com/articles/trumps-index-style-stocks-won-140000000.html"
+      },
+      {
+        "title": "Are Growth Stocks Suddenly  Historically  Cheap ? This Fidelity Expert Thinks So . ",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/27/are-growth-stocks-suddenly-historically-cheap-this-fidelity-expert-thinks-so/"
+      },
+      {
+        "title": "Stocks Have Plunged in December . Here What Long - Term Investors Should Do Next . ",
+        "source": "fool.com",
+        "date": "20261227",
+        "url": "https://www.fool.com/investing/2026/12/26/stocks-have-plunged-in-december-heres-what-long-term-investors-should-do-next/?source=iedfolrf0000001"
+      }
+    ],
+    "tone": "positive",
+    "error": null
   }
 }
