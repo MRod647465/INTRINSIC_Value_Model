@@ -1,20 +1,20 @@
 {
   "AAPL": {
-    "as_of": "2026-12-29 10:28 UTC",
-    "price": 343.76,
-    "composite": 116.9459899451087,
+    "as_of": "2026-12-30 10:20 UTC",
+    "price": 343.4,
+    "composite": 116.9506337138207,
     "stage": "high_growth"
   },
   "KO": {
-    "as_of": "2026-12-29 10:29 UTC",
-    "price": 94.86,
-    "composite": 33.662339416484635,
+    "as_of": "2026-12-30 10:21 UTC",
+    "price": 94.7,
+    "composite": 33.66276196139035,
     "stage": "mature"
   },
   "MSFT": {
-    "as_of": "2026-12-29 10:29 UTC",
-    "price": 463.73,
-    "composite": 280.0295119360932,
+    "as_of": "2026-12-30 10:21 UTC",
+    "price": 461.84,
+    "composite": 280.0344031246969,
     "stage": "high_growth"
   }
 }
