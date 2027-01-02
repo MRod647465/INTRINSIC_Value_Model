@@ -404,7 +404,7 @@
     "Risk: returns, volatility and drawdown from daily adjusted prices. Sharpe and Sortino use the FRED 10-year Treasury rate. VaR is the historical 5th percentile of daily returns over 3 years."
   ],
   "ticker": "AAPL",
-  "as_of": "2027-01-01 10:43 UTC",
+  "as_of": "2027-01-02 09:55 UTC",
   "price": {
     "value": 337.33,
     "date": "2026-12-31",
@@ -608,57 +608,8 @@
     }
   ],
   "headlines": {
-    "items": [
-      {
-        "title": "Im Picking the Best Stock in Every Sector for 2027 . Here My Top Technology Stock . ",
-        "source": "fool.com",
-        "date": "20270101",
-        "url": "https://www.fool.com/investing/2027/01/01/i-m-picking-the-best-stock-in-every-sector-for-2027-here-s-my-top-technology-stock/"
-      },
-      {
-        "title": "My Top 5 Stocks to Buy for 2027 Include Only 1 Tech Stock",
-        "source": "fool.com",
-        "date": "20270101",
-        "url": "https://www.fool.com/investing/2027/01/01/my-top-5-stocks-to-buy-for-2027-include-only-1-tech-stock/"
-      },
-      {
-        "title": "Im Picking the Best Stock in Every Sector for 2027 . Here My Top Technology Stock . ",
-        "source": "aol.com",
-        "date": "20270101",
-        "url": "https://www.aol.com/articles/im-picking-best-stock-every-083501000.html"
-      },
-      {
-        "title": "Im Picking the Best Stock in Every Sector for 2027 . Here My Top Technology Stock . ",
-        "source": "fool.com",
-        "date": "20270101",
-        "url": "https://www.fool.com/investing/2027/01/01/i-m-picking-the-best-stock-in-every-sector-for-2027-here-s-my-top-technology-stock/?source=iedfolrf0000001"
-      },
-      {
-        "title": "My Top 5 Stocks to Buy for 2027 Include Only 1 Tech Stock",
-        "source": "fool.com",
-        "date": "20270101",
-        "url": "https://www.fool.com/investing/2027/01/01/my-top-5-stocks-to-buy-for-2027-include-only-1-tech-stock/?source=iedfolrf0000001"
-      },
-      {
-        "title": "Apple Stock Can Produce A Juicy Return With This Trade Setup | Investor Business Daily",
-        "source": "investors.com",
-        "date": "20261231",
-        "url": "https://www.investors.com/research/options/apple-stock-aapl-tech-markets-options-trading-profit-strategy/"
-      },
-      {
-        "title": "Apple Stock Can Produce A Juicy Return With This Trade Setup | Investor Business Daily",
-        "source": "investors.com",
-        "date": "20261231",
-        "url": "https://www.investors.com:443/research/options/apple-stock-aapl-tech-markets-options-trading-profit-strategy/"
-      },
-      {
-        "title": "Amazon , Alphabet , or Microsoft : Which Is the Best Pick for 2027 ? ",
-        "source": "fool.com",
-        "date": "20261231",
-        "url": "https://www.fool.com/investing/2026/12/31/amazon-alphabet-or-microsoft-which-is-the-best-pick-for-2027/"
-      }
-    ],
-    "tone": "neutral",
-    "error": null
+    "items": [],
+    "tone": null,
+    "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2"
   }
 }
